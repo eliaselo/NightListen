@@ -13,6 +13,8 @@ network requests, replace playback logic, change permissions, or hide required c
 The native renderer owns accessibility, touch targets, focus, navigation and player state.
 This is the extension foundation for #1105 and #1130, not an arbitrary layout engine.
 
+The `wizestream-theme` format identifier is retained for backward compatibility with upstream theme packs.
+
 ## Import, preview, export and recovery
 
 1. Open **Settings → Appearance → Theme packs**.

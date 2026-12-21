@@ -16,7 +16,7 @@
 
 
     <!-- Material 3 role colors (app chrome/control palette) -->
-    <color name="light_m3_primary_color">#6D511F</color>
+    <color name="light_m3_primary_color">#73561F</color>
     <color name="light_m3_on_primary_color">#FFFFFF</color>
     <color name="light_m3_primary_container_color">#F5E2B8</color>
     <color name="light_m3_on_primary_container_color">#261A05</color>
@@ -25,7 +25,7 @@
     <color name="light_m3_secondary_container_color">#F0E3C8</color>
     <color name="light_m3_on_secondary_container_color">#261E0D</color>
     <color name="light_m3_surface_variant_color">#E9E1D1</color>
-    <color name="light_m3_on_surface_variant_color">#29364D</color>
+    <color name="light_m3_on_surface_variant_color">#4B4438</color>
     <color name="light_m3_inverse_surface_color">#30302D</color>
     <color name="light_m3_inverse_on_surface_color">#F4F0E6</color>
     <color name="light_m3_inverse_primary_color">#D8B56D</color>
@@ -40,11 +40,11 @@
     <color name="dark_m3_primary_color">#D8B56D</color>
     <color name="dark_m3_on_primary_color">#2A1D06</color>
     <color name="dark_m3_primary_container_color">#5C4520</color>
-    <color name="dark_m3_on_primary_container_color">#F5E2B8</color>
+    <color name="dark_m3_on_primary_container_color">#F3DCA6</color>
     <color name="dark_m3_secondary_color">#C2AD83</color>
     <color name="dark_m3_on_secondary_color">#302515</color>
     <color name="dark_m3_secondary_container_color">#443722</color>
-    <color name="dark_m3_on_secondary_container_color">#F0E3C8</color>
+    <color name="dark_m3_on_secondary_container_color">#E8D6B2</color>
     <color name="dark_m3_surface_variant_color">#29364D</color>
     <color name="dark_m3_on_surface_variant_color">#C7BFAE</color>
     <color name="dark_m3_inverse_surface_color">#E8E0CF</color>
@@ -53,14 +53,14 @@
     <color name="dark_m3_surface_container_lowest_color">#080D19</color>
     <color name="dark_m3_surface_container_low_color">#10182A</color>
     <color name="dark_m3_surface_container_color">#151F33</color>
-    <color name="dark_m3_surface_container_high_color">#151F33</color>
+    <color name="dark_m3_surface_container_high_color">#1B2840</color>
     <color name="dark_m3_surface_container_highest_color">#25334D</color>
     <color name="dark_m3_outline_color">#A18F6B</color>
     <color name="dark_m3_outline_variant_color">#4A463D</color>
 
     <!-- Light Theme -->
     <color name="light_background_color">#F4EFE4</color>
-    <color name="light_dialog_background_color">#F4EFE4</color>
+    <color name="light_dialog_background_color">#FAF7EF</color>
     <color name="light_settings_accent_color">@color/light_m3_secondary_color</color>
     <color name="light_separator_color">#32000000</color>
     <color name="light_ripple_color">#48868686</color>
@@ -80,7 +80,7 @@
     <color name="dark_separator_color">#0affffff</color>
     <color name="dark_ripple_color">#48ffffff</color>
     <color name="dark_selected_color">#2affffff</color>
-    <color name="dark_contrast_background_color">#1f717171</color>
+    <color name="dark_contrast_background_color">#1F4A5A70</color>
     <color name="dark_shadow_start_color">#82000000</color>
     <color name="dark_license_background_color">#1B2840</color>
     <color name="dark_license_text_color">#ffffff</color>
