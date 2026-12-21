@@ -40,7 +40,14 @@ Build a debug APK and run the project's JVM checks:
 scripts/build.sh debug
 ```
 
-For full build and signing instructions, see [BUILDING.md](BUILDING.md). Build configuration and inherited feature documentation are still being reviewed for the NightListen fork.
+For full build and signing instructions, see [BUILDING.md](BUILDING.md).
+
+## Engineering documentation
+
+- [Architecture overview](docs/ARCHITECTURE.md) — source areas, playback service, sleep timer, and design rules.
+- [Development status](docs/DEVELOPMENT_STATUS.md) — completed repository changes, outstanding work, and release criteria.
+- [Documentation index](docs/README.md) — inherited guides and NightListen engineering notes.
+- [Upstream and licensing notes](UPSTREAM.md) — provenance, attribution, and import policy.
 
 ## Upstream and attribution
 
