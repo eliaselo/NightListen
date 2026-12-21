@@ -4,8 +4,9 @@
     <color name="contrastColor">@color/black</color>
     <color name="defaultIconTint">@color/black</color>
 
-    <color name="wizestream_brand_red">#C32025</color>
-    <color name="wizestream_brand_container">#F9DEDC</color>
+    <!-- Legacy resource keys retained for source compatibility; values now use NightListen colors. -->
+    <color name="wizestream_brand_red">@color/nightlisten_gold</color>
+    <color name="wizestream_brand_container">@color/nightlisten_midnight</color>
     <color name="nightlisten_midnight">#0B1020</color>
     <color name="nightlisten_gold">#D8B56D</color>
     <color name="ic_launcher_background">@color/nightlisten_midnight</color>
