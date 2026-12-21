@@ -1,0 +1,63 @@
+name: NightListen Debug Build
+
+on:
+  push:
+    branches:
+      - nightlisten-rebrand
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nightlisten-debug-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-debug:
+    name: Build, lint, and test NightListen
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+
+    steps:
+      - name: Check out NightListen
+        uses: actions/checkout@v6
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v6
+
+      - name: Install Android SDK components
+        run: |
+          sdkmanager "platforms;android-37.0" "build-tools;36.1.0" "ndk;28.2.13676358"
+
+      - name: Build debug APK, run lint, and run JVM unit tests
+        run: scripts/build.sh debug
+
+      - name: Verify APK package identity
+        shell: bash
+        run: |
+          set -euo pipefail
+          APK_PATH="$(find app/build/outputs/apk/debug -maxdepth 1 -name '*.apk' -print -quit)"
+          test -n "$APK_PATH"
+          AAPT="$ANDROID_HOME/build-tools/36.1.0/aapt"
+          "$AAPT" dump badging "$APK_PATH" | tee "$RUNNER_TEMP/nightlisten-apk-badging.txt"
+          grep -q "package: name='com.elajazz.nightlisten.debug'" "$RUNNER_TEMP/nightlisten-apk-badging.txt"
+          grep -q "application-label:'NightListen Debug'" "$RUNNER_TEMP/nightlisten-apk-badging.txt"
+          mkdir -p dist/nightlisten-debug
+          cp "$APK_PATH" dist/nightlisten-debug/NightListen-debug.apk
+          sha256sum dist/nightlisten-debug/NightListen-debug.apk > dist/nightlisten-debug/SHA256SUMS
+
+      - name: Upload verified debug APK
+        uses: actions/upload-artifact@v7
+        with:
+          name: nightlisten-debug-apk
+          path: dist/nightlisten-debug/
+          if-no-files-found: error
+          retention-days: 7
