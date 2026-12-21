@@ -10,7 +10,7 @@ import org.schabi.newpipe.BuildConfig
 import org.schabi.newpipe.DownloaderImpl
 
 object WizeStreamUpdateRepository {
-    const val RELEASES_URL = "https://api.github.com/repos/wizdom13/WizeStream/releases"
+    const val RELEASES_URL = "https://api.github.com/repos/eliaselo/NightListen/releases"
     private const val MAX_CHANGELOG_RELEASES = 20
 
     enum class VersionComparison {
@@ -154,7 +154,7 @@ object WizeStreamUpdateRepository {
         val releaseVersion = version.trim().removePrefix("v").removePrefix("V")
         // The unsuffixed asset is the ARM build, including older single-APK releases.
         // Unknown names do not establish compatibility and must not become updates.
-        val expectedName = "wizestream_v$releaseVersion$suffix.apk"
+        val expectedName = "nightlisten_v$releaseVersion$suffix.apk"
         return assets
             .filterIsInstance<JsonObject>()
             .firstOrNull { asset ->
