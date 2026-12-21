@@ -22,7 +22,7 @@ const val WIZESTREAM_VERSION_CODE =
         WIZESTREAM_VERSION_MINOR * 1_000 +
         WIZESTREAM_VERSION_PATCH
 
-// The source namespace and installed application ID are intentionally stable for compatibility.
+// Keep the upstream source namespace stable while giving NightListen its own install identity.
 const val UPSTREAM_NEWPIPE_NAMESPACE = "org.schabi.newpipe"
 const val NEWPIPE_APPLICATION_ID_NEW = "net.newpipe.app"
-const val WIZESTREAM_APPLICATION_ID = "org.wisso.newpipematerial"
+const val NIGHTLISTEN_APPLICATION_ID = "com.elajazz.nightlisten"
