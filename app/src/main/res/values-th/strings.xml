@@ -107,10 +107,10 @@
     <string name="always">ตลอดเวลา</string>
     <string name="just_once">เพียงครั้งเดียว</string>
     <string name="file">ไฟล์</string>
-    <string name="notification_channel_name">การแจ้งเตือน WizeStream</string>
-    <string name="notification_channel_description">การแจ้งเตือนของแอป WizeStream เมื่อเล่นสื่อในโหมดพื้นหลังและป๊อปอัพ</string>
+    <string name="notification_channel_name">การแจ้งเตือน NightListen</string>
+    <string name="notification_channel_description">การแจ้งเตือนของแอป NightListen เมื่อเล่นสื่อในโหมดพื้นหลังและป๊อปอัพ</string>
     <string name="app_update_notification_channel_name">การแจ้งเตือนการอัปเดตแอป</string>
-    <string name="app_update_notification_channel_description">การแจ้งเตือนสำหรับ WizeStream เวอร์ชั่นใหม่</string>
+    <string name="app_update_notification_channel_description">การแจ้งเตือนสำหรับ NightListen เวอร์ชั่นใหม่</string>
     <string name="unknown_content">[ไม่ทราบ]</string>
     <string name="switch_to_background">สลับไปยังโหมดพื้นหลัง</string>
     <string name="switch_to_popup">สลับไปยังโหมดป๊อปอัพ</string>
@@ -183,7 +183,7 @@
     <string name="dismiss">ไม่สนใจ</string>
     <string name="rename">เปลี่ยนชื่อ</string>
     <string name="msg_name">ชื่อไฟล์</string>
-    <string name="msg_running">WizeStream กำลังดาวน์โหลด</string>
+    <string name="msg_running">NightListen กำลังดาวน์โหลด</string>
     <string name="msg_running_detail">แตะเพื่อดูรายละเอียด</string>
     <string name="msg_wait">โปรดรอ…</string>
     <string name="msg_copied">คัดลอกไปที่คลิปบอร์ดแล้ว</string>
@@ -197,7 +197,7 @@
     <string name="settings_file_replacement_character_title">อักขระทดแทน</string>
     <string name="charset_letters_and_digits">ตัวอักษรและตัวเลข</string>
     <string name="charset_most_special_characters">อักขระพิเศษส่วนใหญ่</string>
-    <string name="title_activity_about">เกี่ยวกับ WizeStream</string>
+    <string name="title_activity_about">เกี่ยวกับ NightListen</string>
     <string name="title_licenses">สัญญาอนุญาตของบุคคลที่สาม</string>
     <string name="copyright" formatted="true">© %1$s โดย %2$s ภายใต้ %3$s</string>
     <string name="tab_about">เกี่ยวกับ</string>
@@ -207,12 +207,12 @@
     <string name="contribution_encouragement">ไม่ว่าคุณจะมีความคิดที่จะช่วยแปลภาษา เปลี่ยนดีไซน์ แก้ไขโค้ดของโปรแกรมให้ดีขึ้นทั้งในระดับเล็กน้อยหรือจะเปลี่ยนแปลงกันแบบขนานใหญ่ เรายินดีให้คุณได้ร่วมช่วยเหลือเสมอ… ยิ่งทำมาก ยิ่งช่วยให้ดีขึ้นมาก!</string>
     <string name="view_on_github">ดูบน GitHub</string>
     <string name="website_title">เว็บไซต์</string>
-    <string name="website_encouragement">เยี่ยมชมเว็บไซต์ WizeStream สำหรับข้อมูลเพิ่มเติมและข่าวสาร</string>
-    <string name="privacy_policy_title">นโยบายความเป็นส่วนตัวของ WizeStream</string>
-    <string name="privacy_policy_encouragement">โครงการ WizeStream คำนึงถึงความเป็นส่วนตัวของคุณอย่างจริงจัง ดังนั้นแอปจะไม่เก็บรวบรวมข้อมูลใดๆ โดยไม่ได้รับความยินยอมจากคุณ
-\nนโยบายความเป็นส่วนตัวของ WizeStream มีการอธิบายในรายละเอียดเกี่ยวกับข้อมูลที่จะถูกส่งออกไปและเก็บไว้เมื่อคุณรายงานความผิดพลาดของแอป</string>
+    <string name="website_encouragement">เยี่ยมชมเว็บไซต์ NightListen สำหรับข้อมูลเพิ่มเติมและข่าวสาร</string>
+    <string name="privacy_policy_title">นโยบายความเป็นส่วนตัวของ NightListen</string>
+    <string name="privacy_policy_encouragement">โครงการ NightListen คำนึงถึงความเป็นส่วนตัวของคุณอย่างจริงจัง ดังนั้นแอปจะไม่เก็บรวบรวมข้อมูลใดๆ โดยไม่ได้รับความยินยอมจากคุณ
+\nนโยบายความเป็นส่วนตัวของ NightListen มีการอธิบายในรายละเอียดเกี่ยวกับข้อมูลที่จะถูกส่งออกไปและเก็บไว้เมื่อคุณรายงานความผิดพลาดของแอป</string>
     <string name="read_privacy_policy">อ่านนโยบายความเป็นส่วนตัว</string>
-    <string name="app_license_title">สัญญาอนุญาตของ WizeStream</string>
+    <string name="app_license_title">สัญญาอนุญาตของ NightListen</string>
     <string name="read_full_license">อ่านสัญญาอนุญาต</string>
     <string name="title_activity_history">ประวัติ</string>
     <string name="action_history">ประวัติ</string>
@@ -301,7 +301,7 @@
     <string name="skip_silence_checkbox">กรอไปข้างหน้าระหว่างความเงียบ</string>
     <string name="playback_step">ทีละ</string>
     <string name="playback_reset">รีเซ็ต</string>
-    <string name="start_accept_privacy_policy">เพื่อให้สอดคล้องกับระเบียบข้อบังคับว่าด้วยการป้องกันข้อมูลทั่วไปของยุโรป (GDPR) เราขอแนะนำให้คุณอ่านนโยบายความเป็นส่วนตัวของ WizeStream อย่างระมัดระวังและถี่ถ้วน
+    <string name="start_accept_privacy_policy">เพื่อให้สอดคล้องกับระเบียบข้อบังคับว่าด้วยการป้องกันข้อมูลทั่วไปของยุโรป (GDPR) เราขอแนะนำให้คุณอ่านนโยบายความเป็นส่วนตัวของ NightListen อย่างระมัดระวังและถี่ถ้วน
 \nคุณต้องยอมรับข้อตกลงเพื่ออนุญาตให้ส่งรายงานข้อผิดพลาดถึงเรา</string>
     <string name="accept">ยอมรับ</string>
     <string name="decline">ปฏิเสธ</string>
@@ -318,7 +318,7 @@
     <string name="list">รายการ</string>
     <string name="grid">ตาราง</string>
     <string name="auto">อัตโนมัติ</string>
-    <string name="app_update_available_notification_title">WizeStream พร้อมให้อัพเดทแล้ว!</string>
+    <string name="app_update_available_notification_title">NightListen พร้อมให้อัพเดทแล้ว!</string>
     <string name="missions_header_finished">เสร็จแล้ว</string>
     <string name="missions_header_pending">อยู่ในคิว</string>
     <string name="paused">หยุดชั่วคราว</string>

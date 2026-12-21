@@ -69,7 +69,7 @@
     <string name="ok">Baik</string>
     <string name="msg_name">Nama berkas</string>
     <string name="msg_error">Galat</string>
-    <string name="msg_running">WizeStream Sedang Mengunduh</string>
+    <string name="msg_running">NightListen Sedang Mengunduh</string>
     <string name="msg_running_detail">Sentuh untuk melihat detail</string>
     <string name="msg_wait">Mohon tunggu…</string>
     <string name="msg_copied">Disalin ke papan klip</string>
@@ -106,14 +106,14 @@
     <string name="settings_file_replacement_character_title">Karakter pengganti</string>
     <string name="charset_letters_and_digits">Huruf dan angka</string>
     <string name="charset_most_special_characters">Karakter spesial umum</string>
-    <string name="title_activity_about">Tentang WizeStream</string>
+    <string name="title_activity_about">Tentang NightListen</string>
     <string name="title_licenses">Lisensi Pihak-ketiga</string>
     <string name="copyright" formatted="true">© %1$s oleh %2$s di bawah %3$s</string>
     <string name="tab_about">Tentang &amp; FAQ</string>
     <string name="tab_licenses">Lisensi</string>
     <string name="app_description">Streaming ringan Libre di Android.</string>
     <string name="view_on_github">Lihat di GitHub</string>
-    <string name="app_license_title">Lisensi WizeStream</string>
+    <string name="app_license_title">Lisensi NightListen</string>
     <string name="contribution_encouragement">Baik Anda memiliki ide tentang; terjemahan, pengubahan desain, pembersihan kode, atau pengubahan kode yang besar—bantuan selalu diterima. Semakin banyak yang dilakukan, semakin banyak hasilnya!</string>
     <string name="read_full_license">Baca lisensi</string>
     <string name="contribution_title">Kontribusi</string>
@@ -125,7 +125,7 @@
     <string name="enable_search_history_title">Riwayat pencarian</string>
     <string name="enable_search_history_summary">Simpan pencarian di perangkat</string>
     <string name="enable_watch_history_title">Riwayat tontonan</string>
-    <string name="notification_channel_name">Notifikasi WizeStream</string>
+    <string name="notification_channel_name">Notifikasi NightListen</string>
     <string name="title_activity_history">Riwayat</string>
     <string name="action_history">Riwayat</string>
     <string name="thumbnail_cache_wipe_complete_notice">Tembolok gambar dihapus</string>
@@ -146,7 +146,7 @@
     <string name="always">Selalu</string>
     <string name="just_once">Hanya Sekali</string>
     <string name="file">Berkas</string>
-    <string name="notification_channel_description">Notifikasi untuk pemutar WizeStream</string>
+    <string name="notification_channel_description">Notifikasi untuk pemutar NightListen</string>
     <string name="unknown_content">[Tidak diketahui]</string>
     <string name="switch_to_background">Alihkan ke Latar Belakang</string>
     <string name="switch_to_popup">Alihkan ke Popup</string>
@@ -182,7 +182,7 @@
     <string name="dismiss">Abaikan</string>
     <string name="rename">Ubah nama</string>
     <string name="website_title">Situs web</string>
-    <string name="website_encouragement">Kunjungi situs web WizeStream untuk melihat info dan berita lebih lanjut.</string>
+    <string name="website_encouragement">Kunjungi situs web NightListen untuk melihat info dan berita lebih lanjut.</string>
     <string name="delete_item_search_history">Apakah ingin hapus butir ini dari riwayat pencarian?</string>
     <string name="title_last_played">Terakhir Diputar</string>
     <string name="title_most_played">Sering Diputar</string>
@@ -253,7 +253,7 @@
     <string name="tab_subscriptions">Langganan</string>
     <string name="use_inexact_seek_title">Pakai intip cepat tak presisi</string>
     <string name="use_inexact_seek_summary">Intip tak presisi membantu pengguna mengintip posisi video dengan cepat tapi presisi rendah. Mengintip 5, 15, atau 25 detik saja tidak berfungsi</string>
-    <string name="app_license">WizeStream adalah perangkat lunak libre copyleft: Anda bisa menggunakannya, mempelajarinya, berbagi, dan meningkatkannya. Secara khusus Anda bisa mendistribusikan ulang dan/atau memodifikasinya dibawah syarat Lisensi Publik Umum GNU yang diterbitkan oleh Free Software Foundation, baik versi 3 dari Lisensi, atau (sesuai pilihan Anda) versi yang lebih baru.</string>
+    <string name="app_license">NightListen adalah perangkat lunak libre copyleft: Anda bisa menggunakannya, mempelajarinya, berbagi, dan meningkatkannya. Secara khusus Anda bisa mendistribusikan ulang dan/atau memodifikasinya dibawah syarat Lisensi Publik Umum GNU yang diterbitkan oleh Free Software Foundation, baik versi 3 dari Lisensi, atau (sesuai pilihan Anda) versi yang lebih baru.</string>
     <string name="import_settings">Apakah Anda juga ingin mengimpor pengaturan\?</string>
     <string name="preferred_open_action_settings_title">Tindakan \'buka\' yang diinginkan</string>
     <string name="preferred_open_action_settings_summary">Tindakan bawaan ketika membuka konten — %s</string>
@@ -298,14 +298,14 @@
     <string name="playlists">Daftar Putar</string>
     <string name="tracks">Trek</string>
     <string name="users">Pengguna</string>
-    <string name="privacy_policy_title">Kebijakan Privasi WizeStream</string>
-    <string name="privacy_policy_encouragement">Proyek WizeStream sangat memperhatikan privasi kamu. Oleh karena itu, aplikasi ini tidak mengumpulkan data apa pun tanpa persetujuan Anda.
-\nKebijakan privasi WizeStream menjelaskan secara detail data apa saja yang dikirim dan disimpan ketika kamu mengirimkan laporan kerusakan aplikasi.</string>
+    <string name="privacy_policy_title">Kebijakan Privasi NightListen</string>
+    <string name="privacy_policy_encouragement">Proyek NightListen sangat memperhatikan privasi kamu. Oleh karena itu, aplikasi ini tidak mengumpulkan data apa pun tanpa persetujuan Anda.
+\nKebijakan privasi NightListen menjelaskan secara detail data apa saja yang dikirim dan disimpan ketika kamu mengirimkan laporan kerusakan aplikasi.</string>
     <string name="read_privacy_policy">Baca kebijakan privasi</string>
     <string name="skip_silence_checkbox">Percepat saat diam</string>
     <string name="playback_step">Langkah</string>
     <string name="playback_reset">Atur ulang</string>
-    <string name="start_accept_privacy_policy">Agar sesuai dengan Regulasi Perlindungan Data Umum Eropa (GDPR), dengan ini kami tarik perhatian Anda ke kebijakan privasi WizeStream. Silakan baca dengan seksama.
+    <string name="start_accept_privacy_policy">Agar sesuai dengan Regulasi Perlindungan Data Umum Eropa (GDPR), dengan ini kami tarik perhatian Anda ke kebijakan privasi NightListen. Silakan baca dengan seksama.
 \nAnda harus menerimanya untuk mengirimkan laporan bug kepada kami.</string>
     <string name="accept">Setuju</string>
     <string name="decline">Tolak</string>
@@ -323,7 +323,7 @@
     <string name="events">Acara</string>
     <string name="file_deleted">Berkas dihapus</string>
     <string name="app_update_notification_channel_name">Notifikasi pembaruan apl</string>
-    <string name="app_update_notification_channel_description">Notifikasi untuk versi-versi WizeStream baru</string>
+    <string name="app_update_notification_channel_description">Notifikasi untuk versi-versi NightListen baru</string>
     <string name="download_to_sdcard_error_title">Penyimpanan eksternal tidak tersedia</string>
     <string name="download_to_sdcard_error_message">Tidak bisa mengunduh ke kartu SD eksternal. Atur ulang lokasi folder unduhan\?</string>
     <string name="saved_tabs_invalid_json">Tidak bisa membaca tab yang disimpan, beralih menggunakan tab bawaan</string>
@@ -338,7 +338,7 @@
     <string name="list">Daftar</string>
     <string name="grid">Kisi</string>
     <string name="auto">Otomatis</string>
-    <string name="app_update_available_notification_title">Pembaruan WizeStream telah tersedia!</string>
+    <string name="app_update_available_notification_title">Pembaruan NightListen telah tersedia!</string>
     <string name="missions_header_finished">Selesai</string>
     <string name="missions_header_pending">Tertunda</string>
     <string name="paused">dijeda</string>
@@ -382,7 +382,7 @@
     <string name="overwrite_unrelated_warning">Berkas dengan nama yang sama sudah ada</string>
     <string name="overwrite_failed">tidak bisa menimpa ulang berkas</string>
     <string name="download_already_pending">Ada unduhan yang dijeda dengan nama ini</string>
-    <string name="error_postprocessing_stopped">WizeStream telah ditutup saat sedang memproses berkas</string>
+    <string name="error_postprocessing_stopped">NightListen telah ditutup saat sedang memproses berkas</string>
     <string name="error_insufficient_storage_left">Tidak ada ruang kosong tersisa pada perangkat</string>
     <string name="error_progress_lost">Kehilangan laju, karena berkas telah dihapus</string>
     <string name="confirm_prompt">Apakah Anda yakin ingin menghapus semua riwayat unduhan dan berkas yang telah diunduh\?</string>
@@ -480,7 +480,7 @@
     <string name="restricted_video">Video ini dibatasi usia.
 \n
 \nAktifkan \"%1$s\" di dalam pengaturan jika Anda ingin melihatnya.</string>
-    <string name="content_not_supported">Konten ini belum didukung oleh WizeStream.
+    <string name="content_not_supported">Konten ini belum didukung oleh NightListen.
 \n
 \nSemoga akan didukung pada versi berikutnya.</string>
     <string name="remove_watched_popup_partially_watched_streams">Iya, dan video yang ditonton sebagian</string>
@@ -489,7 +489,7 @@
     <string name="mute">Bisukan</string>
     <string name="feed_use_dedicated_fetch_method_help_text">Apakah Anda merasa pemuatan langganan sangat lambat\? Jika iya, coba nyalakan pemuatan cepat (Anda bisa mengubahnya di dalam pengaturan atau dengan menekan tombol di bawah)
 \n
-\nWizeStream menyediakan dua strategi pemuatan langganan:
+\nNightListen menyediakan dua strategi pemuatan langganan:
 \n• Mengambil semua kanal langganan, yang lebih lambat tapi lengkap.
 \n• Menggunakan layanan endpoint khusus, yang lebih cepat namun terkadang tidak lengkap.
 \n
@@ -537,7 +537,7 @@
     <string name="show_memory_leaks">Tampilkan kebocoran memori</string>
     <string name="enqueued">Ditambahkan</string>
     <string name="enqueue_stream">Tambahkan</string>
-    <string name="clear_cookie_summary">Hapus kuki yang disimpan oleh WizeStream saat Anda memecahkan reCAPTCHA</string>
+    <string name="clear_cookie_summary">Hapus kuki yang disimpan oleh NightListen saat Anda memecahkan reCAPTCHA</string>
     <string name="recaptcha_cookies_cleared">Kuki reCAPTCHA telah dihapus</string>
     <string name="clear_cookie_title">Hapus kuki reCAPTCHA</string>
     <string name="youtube_restricted_mode_enabled_summary">YouTube menyediakan \"Mode Terbatas\" yang menyembunyikan konten dewasa</string>
@@ -560,14 +560,14 @@
     <string name="show_description_summary">Nonaktifkan untuk menyembunyikan deskripsi dan informasi tambahan</string>
     <string name="show_description_title">Tampilkan deskripsi</string>
     <string name="open_with">Buka dengan</string>
-    <string name="paid_content">Konten ini hanya tersedia untuk pengguna yang telah membayar, sehingga tidak bisa diputar atau diunduh oleh WizeStream.</string>
-    <string name="youtube_music_premium_content">Video ini hanya tersedia untuk anggota YouTube Music Premium, sehingga tidak bisa diputar atau diunduh oleh WizeStream.</string>
-    <string name="private_content">Konten ini bersifat privat, sehingga tidak dapat diputar atau diunduh oleh WizeStream.</string>
-    <string name="soundcloud_go_plus_content">Ini adalah sebuah trek SoundCloud Go +, setidaknya di negara Anda, sehingga tidak bisa diputar atau diunduh oleh WizeStream.</string>
+    <string name="paid_content">Konten ini hanya tersedia untuk pengguna yang telah membayar, sehingga tidak bisa diputar atau diunduh oleh NightListen.</string>
+    <string name="youtube_music_premium_content">Video ini hanya tersedia untuk anggota YouTube Music Premium, sehingga tidak bisa diputar atau diunduh oleh NightListen.</string>
+    <string name="private_content">Konten ini bersifat privat, sehingga tidak dapat diputar atau diunduh oleh NightListen.</string>
+    <string name="soundcloud_go_plus_content">Ini adalah sebuah trek SoundCloud Go +, setidaknya di negara Anda, sehingga tidak bisa diputar atau diunduh oleh NightListen.</string>
     <string name="georestricted_content">Konten ini tidak tersedia di negara Anda.</string>
     <string name="crash_the_app">Hentikan aplikasi</string>
     <string name="restricted_video_no_stream">Video ini dibatasi usia.
-\nKarena kebijakan YouTube yang baru dengan video yang dibatasi usia, WizeStream tidak bisa mengakses video dan tidak bisa memutarnya.</string>
+\nKarena kebijakan YouTube yang baru dengan video yang dibatasi usia, NightListen tidak bisa mengakses video dan tidak bisa memutarnya.</string>
     <string name="select_night_theme_toast">Kamu bisa pilih tema malam favoritmu dibawah</string>
     <string name="night_theme_summary">Pilih tema malam favoritmu — %s</string>
     <string name="auto_device_theme_title">Otomatis (tema perangkat)</string>
@@ -598,7 +598,7 @@
     <string name="account_terminated">Akun dinonaktifkan</string>
     <string name="feed_load_error_fast_unknown">Mode langganan cepat tidak menyediakan lebih banyak info tentang ini.</string>
     <string name="feed_load_error_terminated">Akun kreator telah dinonaktifkan.
-\nWizeStream tidak akan bisa memuat langganan ini lagi.
+\nNightListen tidak akan bisa memuat langganan ini lagi.
 \nApakah Anda ingin berhenti berlangganan channel ini\?</string>
     <string name="feed_load_error_account_info">Tidak bisa memuat langganan untuk \'%s\'.</string>
     <string name="feed_load_error">Galat memuat langganan</string>
@@ -643,7 +643,7 @@
     <string name="create_error_notification">Buat sebuah notifikasi kegalatan</string>
     <string name="no_appropriate_file_manager_message">Tidak ada pengelola berkas yang ditemukan untuk tindakan ini.
 \nSilakan pasang pengelola berkas atau coba nonaktifkan \'%s\' di pengaturan unduhan</string>
-    <string name="error_report_notification_title">WizeStream mengalami sebuah kegalatan, ketuk untuk melaporkan</string>
+    <string name="error_report_notification_title">NightListen mengalami sebuah kegalatan, ketuk untuk melaporkan</string>
     <string name="no_appropriate_file_manager_message_android_10">Tidak ada pengelola berkas yang ditemukan untuk tindakan ini.
 \nSilakan pasang pengelola berkas yang kompatibel dengan Storage Access Framework</string>
     <string name="detail_pinned_comment_view_description">Komentar dipin</string>
@@ -686,7 +686,7 @@
     <string name="sort">Urutan</string>
     <string name="fast_mode">Mode cepat</string>
     <string name="import_subscriptions_hint">Impor atau ekspor langganan dari menu 3 titik</string>
-    <string name="app_update_unavailable_toast">Anda menjalankan WizeStream versi terkini</string>
+    <string name="app_update_unavailable_toast">Anda menjalankan NightListen versi terkini</string>
     <string name="app_update_available_notification_text">Ketuk untuk mengunduh %s</string>
     <string name="night_theme_available">Opsi ini hanya tersedia jika %s dipilih untuk Tema</string>
     <string name="unset_playlist_thumbnail">Batalkan penetapan gambar kecil permanen</string>
@@ -795,7 +795,7 @@
     <string name="reset_all_settings">Mengatur ulang semua pengaturan akan mengabaikan pengaturan Anda yang disukai dan memulai ulang aplikasi.
 \n
 \nApakah Anda yakin ingin melanjutkan?</string>
-    <string name="auto_update_check_description">WizeStream dapat memeriksa versi baru secara berkala dan memberi tahu Anda ketika ada yang baru.
+    <string name="auto_update_check_description">NightListen dapat memeriksa versi baru secara berkala dan memberi tahu Anda ketika ada yang baru.
 \nApakah Anda ingin mengaktifkan ini?</string>
     <string name="settings_category_backup_restore_title">Cadangkan dan pulihkan</string>
     <string name="import_settings_vulnerable_format">Pengaturan dalam ekspor yang diimpor menggunakan format rentan yang tidak digunakan lagi sejak NewPipe 0.27.0. Pastikan ekspor yang diimpor berasal dari sumber tepercaya, dan lebih memilih hanya menggunakan ekspor yang diperoleh dari NewPipe 0.27.0 atau yang lebih baru di masa mendatang. Dukungan untuk mengimpor pengaturan dalam format rentan ini akan segera dihapus sepenuhnya, dan NewPipe versi lama tidak akan dapat lagi mengimpor pengaturan ekspor dari versi baru.</string>
@@ -816,7 +816,7 @@
     <string name="delete_entry">Hapus entri</string>
     <string name="account_terminated_service_provides_reason">Akun dihapus\n\n%1$s menyediakan alasan ini: %2$s</string>
     <string name="migration_info_7_8_title">Tren terpadu YouTube dihilangkan</string>
-    <string name="migration_info_7_8_message">YouTube telah mengakhiri halaman tren terpadu pada 21 Juli 2025. WizeStream mengganti halaman tren bawaan dengan tren siaran langsung.\n\nAnda juga dapat memilih halaman tren berbeda dalam \"Pengaturan &gt; Konten &gt; Konten di halaman utama\".</string>
+    <string name="migration_info_7_8_message">YouTube telah mengakhiri halaman tren terpadu pada 21 Juli 2025. NightListen mengganti halaman tren bawaan dengan tren siaran langsung.\n\nAnda juga dapat memilih halaman tren berbeda dalam \"Pengaturan &gt; Konten &gt; Konten di halaman utama\".</string>
     <string name="trending_gaming">Tren permainan</string>
     <string name="trending_podcasts">Tren siniar</string>
     <string name="trending_movies">Tren film dan acara</string>

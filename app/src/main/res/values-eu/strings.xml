@@ -31,7 +31,7 @@
     <string name="learning_reminder_notification_title">Jarraitu ikasten · %1$s</string>
     <string name="learning_reminder_notification_text">Hartu une bat gaur ikasgai bat ikusteko edo berrikusteko. Sakatu Ikasketa irekitzeko.</string>
     <string name="learning_mode_title">Gaitu Ikasketa modua</string>
-    <string name="learning_mode_summary">Erakutsi aukerako ikasketa-tresnak, WizeStream-en ohiko esperientzia aldatu gabe</string>
+    <string name="learning_mode_summary">Erakutsi aukerako ikasketa-tresnak, NightListen-en ohiko esperientzia aldatu gabe</string>
     <string name="learning_notes_title">Denbora-markadun oharrak</string>
     <string name="learning_notes_summary">Sortu bideoetako kokapen zehatzei lotutako oharrak</string>
     <string name="learning_playlist_progress_title">Erreprodukzio-zerrendaren aurrerapena</string>
@@ -236,7 +236,7 @@
     <string name="popup_remember_size_pos_title">Gogoratu laster-leihoaren propietateak</string>
     <string name="popup_remember_size_pos_summary">Gogoratu laster-leihoaren azken tamaina eta posizioa</string>
     <string name="native_pip_title">Androideko irudia irudian</string>
-    <string name="native_pip_summary">Mantendu bideoaren erreprodukzioa ikusgai sistemaren irudia irudian leihoan WizeStream-etik irtetean</string>
+    <string name="native_pip_summary">Mantendu bideoaren erreprodukzioa ikusgai sistemaren irudia irudian leihoan NightListen-etik irtetean</string>
     <string name="primary_floating_player_action_title">Erreproduzigailu flotatzailearen ekintza nagusia</string>
     <string name="use_inexact_seek_title">Erabili bilaketa azkar ez zehatza</string>
     <string name="use_inexact_seek_summary">Bilaketa ez zehatzak erreproduzitzaileari posizioak azkarrago baina zehaztasun txikiagoarekin bilatzea ahalbidetzen dio. 5, 15 edo 25 segundoz bilatzea ez du honekin funtzionatzen</string>
@@ -369,7 +369,7 @@
     <string name="device_sync_listener_channel_name">Gailuen sinkronizazioa</string>
     <string name="device_sync_listener_channel_description">Parekatutako gailuak eskura mantentzen ditu atzeko planoko tokiko sinkronizaziorako</string>
     <string name="device_sync_listener_notification_title">Gailuen sinkronizazioa prest dago</string>
-    <string name="device_sync_listener_notification_text">WizeStream gailu fidagarrien zain tokiko sarean</string>
+    <string name="device_sync_listener_notification_text">NightListen gailu fidagarrien zain tokiko sarean</string>
     <string name="device_sync_sync_in_progress">Datuak sinkronizatzen…</string>
     <string name="device_sync_sync_complete_title">Sinkronizazioa osatuta</string>
     <string name="device_sync_report_overview">Ikuspegi orokorra</string>
@@ -402,10 +402,10 @@
     <string name="device_sync_android_version_unsupported">Gailuen sinkronizazio seguruak Android 7.0 edo berriagoa behar du gailu honetan</string>
     <string name="device_sync_identity_title">Gailu honen PeerID-a</string>
     <string name="device_sync_show_code_title">Erakutsi parekatze-kodea</string>
-    <string name="device_sync_show_code_summary">Utzi beste WizeStream gailu bati erabilera bakarreko QR kode hau eskaneatzen</string>
+    <string name="device_sync_show_code_summary">Utzi beste NightListen gailu bati erabilera bakarreko QR kode hau eskaneatzen</string>
     <string name="device_sync_scan_code_title">Eskaneatu parekatze-kodea</string>
-    <string name="device_sync_scan_code_summary">Eskaneatu beste WizeStream gailu batek erakusten duen QR kodea</string>
-    <string name="device_sync_scan_prompt">Eskaneatu WizeStream-en parekatze-QR kodea</string>
+    <string name="device_sync_scan_code_summary">Eskaneatu beste NightListen gailu batek erakusten duen QR kodea</string>
+    <string name="device_sync_scan_prompt">Eskaneatu NightListen-en parekatze-QR kodea</string>
     <string name="device_sync_pairing_in_progress">Konexio zifratua ezartzen…</string>
     <string name="device_sync_pairing_succeeded">%1$s gailuarekin modu seguruan parekatuta</string>
     <string name="device_sync_pairing_failed">Parekatzeak huts egin du</string>
@@ -490,12 +490,12 @@
     <string name="youtube_restricted_mode_enabled_title">Gaitu YouTube-ren «Modu mugatua»</string>
     <string name="youtube_restricted_mode_enabled_summary">YouTube-ren «Modu mugatua» helduentzako edukia izan daitekeen edukia ezkutatzen du</string>
     <string name="members_only">Kideentzat soilik</string>
-    <string name="members_only_explanation">WizeStream-ek erreprodukzio natibo anonimoa erabiltzen du eta ezin du egiaztatu zure YouTube kanaleko kide izaera. Kideentzako soilik diren bideoak ezin dira WizeStream-en erreproduzitu.</string>
+    <string name="members_only_explanation">NightListen-ek erreprodukzio natibo anonimoa erabiltzen du eta ezin du egiaztatu zure YouTube kanaleko kide izaera. Kideentzako soilik diren bideoak ezin dira NightListen-en erreproduzitu.</string>
     <string name="hide_members_only_videos_title">Ezkutatu kideentzako soilik diren bideoak</string>
     <string name="hide_members_only_videos_summary">Ezkutatu ordainpeko YouTube kanal-kidetza eskatzen duten bideoak</string>
     <string name="restricted_video">Bideo hau adinez mugatua dago. \n \nIkusi nahi baduzu, gaitu ezazu \"%1$s\" ezarpenetan.</string>
     <string name="restricted_video_no_stream">Bideo hau adinez mugatua dago.
-\nAdinez mugatutako bideoekiko YouTube-ren politika berriengatik, WizeStream-k ezin ditu bideoen igorpen hauek atzitu eta erreproduzitu.</string>
+\nAdinez mugatutako bideoekiko YouTube-ren politika berriengatik, NightListen-k ezin ditu bideoen igorpen hauek atzitu eta erreproduzitu.</string>
     <string name="duration_live">Zuzenean</string>
     <string name="downloads">Deskargak</string>
     <string name="downloads_title">Deskargak</string>
@@ -521,10 +521,10 @@
     <string name="just_once">Behin besterik ez</string>
     <string name="file">Fitxategia</string>
     <string name="notifications">Jakinarazpenak</string>
-    <string name="notification_channel_name">WizeStream jakinarazpena</string>
-    <string name="notification_channel_description">WizeStream erreproduzitzailearen jakinarazpenak</string>
+    <string name="notification_channel_name">NightListen jakinarazpena</string>
+    <string name="notification_channel_description">NightListen erreproduzitzailearen jakinarazpenak</string>
     <string name="app_update_notification_channel_name">Aplikazioaren eguneraketen jakinarazpena</string>
-    <string name="app_update_notification_channel_description">WizeStream aplikazioaren bertsio berrien jakinarazpena</string>
+    <string name="app_update_notification_channel_description">NightListen aplikazioaren bertsio berrien jakinarazpena</string>
     <string name="hash_channel_name">Bideo hash jakinarazpena</string>
     <string name="hash_channel_description">Jakinarazpenak bideoen hashing egoerarako</string>
     <string name="streams_notification_channel_name">Igorpen berriak</string>
@@ -537,17 +537,17 @@
     <string name="switch_to_main">Aldatu nagusira</string>
     <string name="import_data_title">Inportatu datu-basea</string>
     <string name="import_compatible_data_title">Inportatu NewPipe-tik edo aplikazio bateragarri batetik</string>
-    <string name="import_compatible_data_summary">Bateratu NewPipe estiloko ZIP babeskopia bateko harpidetzak, ikusitakoen historia, erreprodukzio-kokapenak eta tokiko erreprodukzio-zerrendak profil aktiboan, lehendik dauden WizeStream datuak ordeztu gabe. Ezarpen bateragarriak eta PipePipe-ren SponsorBlock ezarpenak aplikazio osorako izaten jarraitzen dute.</string>
+    <string name="import_compatible_data_summary">Bateratu NewPipe estiloko ZIP babeskopia bateko harpidetzak, ikusitakoen historia, erreprodukzio-kokapenak eta tokiko erreprodukzio-zerrendak profil aktiboan, lehendik dauden NightListen datuak ordeztu gabe. Ezarpen bateragarriak eta PipePipe-ren SponsorBlock ezarpenak aplikazio osorako izaten jarraitzen dute.</string>
     <string name="export_data_title">Esportatu datu-basea</string>
     <string name="export_compatible_data_title">Esportatu NewPiperako</string>
-    <string name="export_compatible_data_summary">Sortu NewPipe-rekin bateragarria den ZIP bat profil aktibotik: harpidetzak eta kanal-taldeak, tokiko eta laster-markatutako erreprodukzio-zerrendak, ikusitakoen historia, erreprodukzio-kokapenak eta aplikazio osoko bilaketa-historia. WizeStream-en ezarpenak eta aplikazioaren berariazko datuak kanpoan geratzen dira.</string>
+    <string name="export_compatible_data_summary">Sortu NewPipe-rekin bateragarria den ZIP bat profil aktibotik: harpidetzak eta kanal-taldeak, tokiko eta laster-markatutako erreprodukzio-zerrendak, ikusitakoen historia, erreprodukzio-kokapenak eta aplikazio osoko bilaketa-historia. NightListen-en ezarpenak eta aplikazioaren berariazko datuak kanpoan geratzen dira.</string>
     <string name="export_compatible_data_complete_title">NewPipe babeskopia esportatuta</string>
     <string name="export_compatible_data_complete_message">Esportatuta: %1$d harpidetza, %8$d kanal-talde (%9$d kiderekin), %5$d tokiko erreprodukzio-zerrenda (%7$d bideorekin), %6$d laster-markatutako erreprodukzio-zerrenda, %2$d ikusitako elementu, %10$d bilaketa eta %3$d erreprodukzio-kokapen. NewPipe-k erabili ezin dituen %4$d erregistro saltatu dira. Inportatu ZIP hau NewPipe-ren babeskopia leheneratzeko pantailan.</string>
     <string name="clear_cookie_title">Ezabatu reCAPTCHA-ren kookiak</string>
     <string name="recaptcha_cookies_cleared">reCAPTCHA kookiak garbitu dira</string>
     <string name="import_data_summary">Zure uneko historiala, harpidetzak eta (aukeran) ezarpenak gainidazten ditu</string>
     <string name="export_data_summary">Esportatu historiala, harpidetzak, erreprodukzio-zerrendak eta ezarpenak</string>
-    <string name="clear_cookie_summary">Garbitu WizeStream-k gordetzen dituen cookieak reCAPTCHA bat ebazten duzunean</string>
+    <string name="clear_cookie_summary">Garbitu NightListen-k gordetzen dituen cookieak reCAPTCHA bat ebazten duzunean</string>
     <string name="full_backup_includes_title">Zer barne hartzen duen babeskopia osoak</string>
     <string name="full_backup_includes_summary">Babeskopia osoak tokiko profil guztiak gordetzen ditu, haien harpidetzak, erreprodukzio-zerrendak, historia, aplikazioaren ezarpenak, SponsorBlock ezarpenak eta beste tokiko datu batzuk barne.</string>
     <string name="import_full_backup_title">Inportatu babeskopia osoa?</string>
@@ -558,9 +558,9 @@
     <string name="backup_contents_legacy_preferences">ezarpen zaharrak</string>
     <string name="backup_contents_manifest">babeskopiaren manifestua</string>
     <string name="backup_contents_none">ez da babeskopia-edukirik ezagutu</string>
-    <string name="backup_invalid_or_empty">ZIP honek ez du WizeStream-en babeskopia-daturik ezagugarririk.</string>
+    <string name="backup_invalid_or_empty">ZIP honek ez du NightListen-en babeskopia-daturik ezagugarririk.</string>
     <string name="backup_incompatible_title">Babeskopia ezin da leheneratu</string>
-    <string name="backup_incompatible_message">Leheneratze osoak WizeStream-en bertsio onartu batek sortutako babeskopiak soilik onartzen ditu. Artxibo hau beste aplikazio batekoa, egiaztatu gabeko formatu zahar batekoa edo WizeStream-en bertsio bateraezin batekoa izan daiteke. Ez da ezer aldatu gailu honetan.</string>
+    <string name="backup_incompatible_message">Leheneratze osoak NightListen-en bertsio onartu batek sortutako babeskopiak soilik onartzen ditu. Artxibo hau beste aplikazio batekoa, egiaztatu gabeko formatu zahar batekoa edo NightListen-en bertsio bateraezin batekoa izan daiteke. Ez da ezer aldatu gailu honetan.</string>
     <string name="migration_invalid_backup">Babeskopia honek ez du NewPipe-rekin bateragarria den daturik edo ezarpenik.</string>
     <string name="migration_choose_data_title">Aukeratu bateratu beharreko datuak</string>
     <string name="migration_subscriptions_option">Harpidetzak: %1$d</string>
@@ -573,7 +573,7 @@
     <string name="migration_complete_title">Migrazioa osatuta</string>
     <string name="migration_complete_message">Bateratuta: %1$d historia-sarrera, %2$d erreprodukzio-kokapen, %3$d erreprodukzio-zerrenda, %4$d zerrenda-elementu, %5$d harpidetza, %6$d ezarpen bateragarri eta %7$d SponsorBlock ezarpen. Bateraezinak edo lehendik zeuden %8$d elementu saltatu dira.</string>
     <string name="backup_exported_with_file">Babeskopia esportatuta: %s</string>
-    <string name="backup_import_succeeded_restart">Inportazioa ondo egin da. WizeStream berrabiaraziko da babeskopia kargatzen amaitzeko.</string>
+    <string name="backup_import_succeeded_restart">Inportazioa ondo egin da. NightListen berrabiaraziko da babeskopia kargatzen amaitzeko.</string>
     <string name="restart">Berrabiarazi</string>
     <string name="clear_views_history_title">Garbitu erreprodukzio-historia</string>
     <string name="clear_views_history_summary">Erreproduzitutako igorpen-historia eta erreprodukzio-kokapenak ezabatzen ditu</string>
@@ -634,7 +634,7 @@
     <string name="permission_display_over_apps">Baimena eman beste aplikazioen gainetik erakusteko</string>
     <string name="permission_display_over_apps_message">Laster-leiho erreproduzitzailea erabiltzeko, hautatu %1$s Android-en ezarpenen menu hauan, eta gaitu %2$s.</string>
     <string name="permission_display_over_apps_permission_name">«Baimendu beste aplikazio batzuen gainean bistaratzea»</string>
-    <string name="error_report_notification_title">WizeStream-k errore bat aurkitu du, sakatu berri emateko</string>
+    <string name="error_report_notification_title">NightListen-k errore bat aurkitu du, sakatu berri emateko</string>
     <string name="error_report_notification_toast">Errore bat gertatu da, ikusi jakinarazpena</string>
     <string name="sorry_string">Hori ez litzateke gertatu behar.</string>
     <string name="error_report_button_text">Eman honen berri e-posta bidez</string>
@@ -719,7 +719,7 @@
     <string name="msg_name">Fitxategi-izena</string>
     <string name="msg_threads">Hariak</string>
     <string name="msg_error">Errorea</string>
-    <string name="msg_running">WizeStream deskargatzen</string>
+    <string name="msg_running">NightListen deskargatzen</string>
     <string name="msg_running_detail">Sakatu xehetasunetarako</string>
     <string name="msg_calculating_hash">Hash-a kalkulatzen</string>
     <string name="msg_wait">Itxaron mesedez…</string>
@@ -743,7 +743,7 @@
     <string name="settings_file_replacement_character_title">Ordezko karakterea</string>
     <string name="charset_letters_and_digits">Hizkiak eta zenbakiak</string>
     <string name="charset_most_special_characters">Karaktere berezi gehienak</string>
-    <string name="title_activity_about">WizeStream-i buruz</string>
+    <string name="title_activity_about">NightListen-i buruz</string>
     <string name="title_licenses">Hirugarrenen lizentziak</string>
     <string name="copyright" formatted="true">© %1$s %2$s-(r)engatik, %3$s lizentziapean</string>
     <string name="tab_about">Honi buruz eta ohiko galderak</string>
@@ -752,17 +752,17 @@
     <string name="contribution_title">Lagundu</string>
     <string name="contribution_encouragement">Itzulpen, diseinu aldaketa, kode garbiketa edo kode aldaketa sakonak bezalako ideiak badituzu, laguntza beti da ongi etorria. Zenbat eta gehiago egin, orduan eta hobeto!</string>
     <string name="view_on_github">Ikusi GitHub-en</string>
-    <string name="github_star_prompt_title">Gustatzen zaizu WizeStream?</string>
-    <string name="github_star_prompt_message">WizeStream erabilgarria bazaizu, eman proiektuari izar bat GitHuben. Besteei proiektua ezagutzen laguntzen die. WizeStream-ek ez dizu saioa hasten eta ez du jarraitzen izarra ematen diozun ala ez.</string>
+    <string name="github_star_prompt_title">Gustatzen zaizu NightListen?</string>
+    <string name="github_star_prompt_message">NightListen erabilgarria bazaizu, eman proiektuari izar bat GitHuben. Besteei proiektua ezagutzen laguntzen die. NightListen-ek ez dizu saioa hasten eta ez du jarraitzen izarra ematen diozun ala ez.</string>
     <string name="github_star_prompt_action">Eman izarra GitHuben</string>
     <string name="github_star_prompt_never">Ez galdetu berriro</string>
     <string name="website_title">Webgunea</string>
-    <string name="website_encouragement">Bisitatu WizeStream webgunea informazio gehiagorako eta berriak irakurtzeko.</string>
-    <string name="privacy_policy_title">WizeStream-en pribatutasun politika</string>
-    <string name="privacy_policy_encouragement">WizeStream proiektuak aintzat hartzen du zure pribatutasuna. Aplikazioak ez du zure baimenik gabe daturik jasotzen. \nWizeStream-en pribatutasun politikak zehazki azaltzen du zer datu bidali eta gordetzen den kraskatze txosten bat bidaltzen duzunean.</string>
+    <string name="website_encouragement">Bisitatu NightListen webgunea informazio gehiagorako eta berriak irakurtzeko.</string>
+    <string name="privacy_policy_title">NightListen-en pribatutasun politika</string>
+    <string name="privacy_policy_encouragement">NightListen proiektuak aintzat hartzen du zure pribatutasuna. Aplikazioak ez du zure baimenik gabe daturik jasotzen. \nNightListen-en pribatutasun politikak zehazki azaltzen du zer datu bidali eta gordetzen den kraskatze txosten bat bidaltzen duzunean.</string>
     <string name="read_privacy_policy">Irakurri pribatutasun politika</string>
-    <string name="app_license_title">WizeStream-en lizentzia</string>
-    <string name="app_license">WizeStream copyleft software librea da: nahi duzunean erabili, aztertu, partekatu eta hobetu dezakezu. Zehazki, GNU Lizentzia Publiko Orokorraren baldintzen arabera birbanatu eta/edo aldatu dezakezu, Free Software Foundation-ek argitaratutako moduan, Lizentziaren 3. bertsioan edo (zure aukeran) ondorengo edozein bertsiotan.</string>
+    <string name="app_license_title">NightListen-en lizentzia</string>
+    <string name="app_license">NightListen copyleft software librea da: nahi duzunean erabili, aztertu, partekatu eta hobetu dezakezu. Zehazki, GNU Lizentzia Publiko Orokorraren baldintzen arabera birbanatu eta/edo aldatu dezakezu, Free Software Foundation-ek argitaratutako moduan, Lizentziaren 3. bertsioan edo (zure aukeran) ondorengo edozein bertsiotan.</string>
     <string name="read_full_license">Irakurri lizentzia</string>
     <string name="faq_title">Maiz egindako galderak</string>
     <string name="faq_description">Arazoren bat baduzu aplikazioa erabiltzerakoan, irakur itzazu ohiko galdera hauen erantzunak!</string>
@@ -945,7 +945,7 @@
     <string name="playback_reset">Leheneratu</string>
     <string name="percent">Portzentaia</string>
     <string name="semitone">Semitonoa</string>
-    <string name="start_accept_privacy_policy">Europako Datuak Babesteko Erregelamendu Orokorra (GDPR) betetzeko, WizeStream-ren pribatutasun-politikaren berri ematen dizugu. Mesedez, irakurri arretaz. \nAkatsen txostena bidaltzeko onartu behar duzu.</string>
+    <string name="start_accept_privacy_policy">Europako Datuak Babesteko Erregelamendu Orokorra (GDPR) betetzeko, NightListen-ren pribatutasun-politikaren berri ematen dizugu. Mesedez, irakurri arretaz. \nAkatsen txostena bidaltzeko onartu behar duzu.</string>
     <string name="accept">Onartu</string>
     <string name="decline">Ukatu</string>
     <string name="limit_data_usage_none_description">Mugagabea</string>
@@ -969,7 +969,7 @@
     <string name="check_for_updates">Bilatu eguneraketak</string>
     <string name="manual_update_title">Bilatu eguneratzeak</string>
     <string name="manual_update_description">Bilatu bertsio berriak eskuz</string>
-    <string name="auto_update_check_description">WizeStream-k bertsio berriak bilatu ditzake eta eskuragarri daudenean jakinarazi.
+    <string name="auto_update_check_description">NightListen-k bertsio berriak bilatu ditzake eta eskuragarri daudenean jakinarazi.
 \nHau gaitu nahi duzu?</string>
     <string name="minimize_on_exit_title">Minimizatu app-a aldatzean</string>
     <string name="minimize_on_exit_summary">Ekintza bideo-erreproduzitzaile nagusitik beste aplikazio batera aldatzean — %s</string>
@@ -1005,8 +1005,8 @@
     <string name="high_quality_larger">Kalitate handia (handiagoa)</string>
     <string name="low_quality_smaller">Kalitate txikia (txikiagoa)</string>
     <string name="dont_show">Ez da agertzen</string>
-    <string name="app_update_unavailable_toast">WizeStream-en azken bertsioa erabiltzen ari zara</string>
-    <string name="app_update_available_notification_title">WizeStream-ren eguneraketa eskuragarri dago!</string>
+    <string name="app_update_unavailable_toast">NightListen-en azken bertsioa erabiltzen ari zara</string>
+    <string name="app_update_available_notification_title">NightListen-ren eguneraketa eskuragarri dago!</string>
     <string name="app_update_available_notification_text">Sakatu %s deskargatzeko</string>
     <string name="missions_header_finished">Amaituta</string>
     <string name="missions_header_pending">Zain</string>
@@ -1029,22 +1029,22 @@
     <string name="changelog_description">Erakutsi GitHub Releases-eko azken bertsio-oharrak</string>
     <string name="app_update_check_failed">Ezin izan da eguneratzerik bilatu</string>
     <string name="app_update_available_dialog_title">Eguneratzea erabilgarri</string>
-    <string name="app_update_available_dialog_message">WizeStream %1$s erabilgarri dago. Instalatutako bertsioa: %2$s.</string>
-    <string name="app_update_available_notification_text_material">WizeStream %1$s erabilgarri dago. Instalatutako bertsioa: %2$s.</string>
+    <string name="app_update_available_dialog_message">NightListen %1$s erabilgarri dago. Instalatutako bertsioa: %2$s.</string>
+    <string name="app_update_available_notification_text_material">NightListen %1$s erabilgarri dago. Instalatutako bertsioa: %2$s.</string>
     <string name="app_update_open_release">Ireki bertsioa</string>
     <string name="app_update_later">Geroago</string>
-    <string name="app_update_latest_release_dialog_message">WizeStream-en azken bertsioa: %1$s. Instalatutako bertsioa: %2$s.</string>
+    <string name="app_update_latest_release_dialog_message">NightListen-en azken bertsioa: %1$s. Instalatutako bertsioa: %2$s.</string>
     <string name="app_update_download_apk">Deskargatu APKa</string>
     <string name="app_update_download_progress_title">Eguneratzea deskargatzen</string>
     <string name="app_update_download_progress_message">Deskargatzen… %%%1$d</string>
     <string name="app_update_download_progress_unknown">Deskargatzen…</string>
     <string name="app_update_download_failed">Ezin izan da eguneratzea deskargatu</string>
     <string name="app_update_download_complete_title">Eguneratzea deskargatuta</string>
-    <string name="app_update_download_complete_message">WizeStream %1$s instalatzeko prest dago.</string>
+    <string name="app_update_download_complete_message">NightListen %1$s instalatzeko prest dago.</string>
     <string name="app_update_download_complete_message_generic">Eguneratze hau instalatzeko prest dago.</string>
     <string name="app_update_install_now">Instalatu orain</string>
     <string name="app_update_install_permission_title">Baimendu eguneratzea instalatzea</string>
-    <string name="app_update_install_permission_message">Androidek baimena behar du WizeStream-ek pakete-instalatzailea ireki aurretik. Gaitu baimena eta itzuli WizeStream-era; instalazioak automatikoki jarraituko du.</string>
+    <string name="app_update_install_permission_message">Androidek baimena behar du NightListen-ek pakete-instalatzailea ireki aurretik. Gaitu baimena eta itzuli NightListen-era; instalazioak automatikoki jarraituko du.</string>
     <string name="app_update_open_install_settings">Ireki ezarpenak</string>
     <string name="app_update_install_permission_unavailable">Androidek ezin izan ditu instalazio-baimenaren ezarpenak ireki.</string>
     <string name="app_update_missing_checksum">Deskarga zuzena ez dago erabilgarri, bertsio honek ez duelako baliozko SHA-256 kontrol-baturarik.</string>
@@ -1084,7 +1084,7 @@
     <string name="error_http_unsupported_range">Zerbitzariak ez ditu hainbat hariko deskargak onartzen, saiatu @string/msg_threads = 1 erabilita</string>
     <string name="error_http_not_found">Ez da aurkitu</string>
     <string name="error_postprocessing_failed">Post-prozesamenduak huts egin du</string>
-    <string name="error_postprocessing_stopped">WizeStream itxi egin da fitxategian lanean zegoela</string>
+    <string name="error_postprocessing_stopped">NightListen itxi egin da fitxategian lanean zegoela</string>
     <string name="error_insufficient_storage">Ez dago leku libre nahikorik gailuan</string>
     <string name="error_insufficient_storage_left">Ez dago lekurik gailuan</string>
     <string name="error_progress_lost">Aurrerapena galdu da, fitxategia ezabatu delako</string>
@@ -1179,7 +1179,7 @@
     <string name="feed_load_error">Errorea jarioa kargatzean</string>
     <string name="feed_load_error_account_info">Ezin izan da \'%s\' jarioa kargatu.</string>
     <string name="feed_load_error_terminated">Egilearen kontua itxi da.
-\nWizeStream-k ezingo du etorkizunean jario hau kargatu.
+\nNightListen-k ezingo du etorkizunean jario hau kargatu.
 \nKanal honetatik harpidetza kendu nahi duzu\?</string>
     <string name="feed_load_error_fast_unknown">Jario azkarrak ez du honi buruz informazio gehiagorik ematen.</string>
     <string name="feed_use_dedicated_fetch_method_title">Eskuratu jario dedikatutik eskuragarri dagoenean</string>
@@ -1188,7 +1188,7 @@
     <string name="feed_use_dedicated_fetch_method_disable_button">Desgaitu modu azkarra</string>
     <string name="feed_use_dedicated_fetch_method_help_text">Jarioaren karga motelegia dela uste duzu\? Hala bada, saiatu karga azkarra gaitzen (ezarpenetan edo beheko botoia sakatzen aldatu dezakezu).
 \n
-\nWizeStream jarioak kargatzeko bi estrategia eskaintzen ditu:
+\nNightListen jarioak kargatzeko bi estrategia eskaintzen ditu:
 \n• Harpidetza kanal osoa eskuratu, motela baina osoa.
 \n• Amaiera-puntu dedikatua erabiliz, arina baina ez osatua.
 \n
@@ -1201,7 +1201,7 @@
     <string name="feed_show_hide_streams">Erakutsi/Ezkutatu igorpenak</string>
     <string name="feed_fetch_channel_tabs">Lortu kanalaren fitxak</string>
     <string name="feed_fetch_channel_tabs_summary">Lortuko diren fitxak jarioa eguneratzean. Aukera honek ez du eraginik kanal bat modu azkarra erabiliz eguneratzen bada.</string>
-    <string name="content_not_supported">Eduki hau ez dago oraindik WizeStreamrengatik onartuta. \n \nEtorkizuneko bertsio batean onartua izatea espero da.</string>
+    <string name="content_not_supported">Eduki hau ez dago oraindik NightListenrengatik onartuta. \n \nEtorkizuneko bertsio batean onartua izatea espero da.</string>
     <string name="detail_sub_channel_thumbnail_view_description">Kanalaren avatarraren miniatura</string>
     <string name="channel_created_by">%s-(e)k sortuta</string>
     <string name="video_detail_by">Egilea: %s</string>
@@ -1217,13 +1217,13 @@
     <string name="no_appropriate_file_manager_message_android_10">Ez da fitxategi kudeatzaile bat aurkitu ekintza honetarako.
 \nMesedez, instalatu Storage Access Framework-ekin bateragarria den fitxategi kudeatzaile bat</string>
     <string name="georestricted_content">Eduki hau ez dago eskuragarri zure herrialdean.</string>
-    <string name="soundcloud_go_plus_content">Hau SoundCloud Go+ zerbitzuko pista bat da, zure herrialdean behintzat, eta WizeStream-k ezin du igorri edo deskargatu.</string>
-    <string name="private_content">Eduki hau pribatua da, eta WizeStream-k ezin du igorri edo deskargatu.</string>
+    <string name="soundcloud_go_plus_content">Hau SoundCloud Go+ zerbitzuko pista bat da, zure herrialdean behintzat, eta NightListen-k ezin du igorri edo deskargatu.</string>
+    <string name="private_content">Eduki hau pribatua da, eta NightListen-k ezin du igorri edo deskargatu.</string>
     <string name="youtube_music">YouTube Music</string>
-    <string name="youtube_music_premium_content">Bideo hau YouTube Music Premium kideentzako soilik dago eskuragarri, eta WizeStream-k ezin du igorri edo deskargatu.</string>
+    <string name="youtube_music_premium_content">Bideo hau YouTube Music Premium kideentzako soilik dago eskuragarri, eta NightListen-k ezin du igorri edo deskargatu.</string>
     <string name="account_terminated">Kontua itxi da</string>
     <string name="account_terminated_service_provides_reason">Kontua itxi da\n\n%1$s-ek arrazoi hau ematen du: %2$s</string>
-    <string name="paid_content">Eduki hau ordaindu duten erabiltzaileentzat soilik dago eskuragarri, eta WizeStream-k ezin du igorri edo deskargatu.</string>
+    <string name="paid_content">Eduki hau ordaindu duten erabiltzaileentzat soilik dago eskuragarri, eta NightListen-k ezin du igorri edo deskargatu.</string>
     <string name="featured">Nabarmenduak</string>
     <string name="radio">Irratia</string>
     <string name="auto_device_theme_title">Automatikoa (gailuaren gaia)</string>
@@ -1357,7 +1357,7 @@
     <string name="migration_info_6_7_title">SoundCloud-eko 50 onenen orrialdea kendu da</string>
     <string name="migration_info_6_7_message">SoundCloud-ek jatorrizko Top 50 zerrendetan eten egin du. Dagokion fitxa kendu da zure orrialde nagusitik.</string>
     <string name="migration_info_7_8_title">YouTubeko joera konbinatuak kendu dira</string>
-    <string name="migration_info_7_8_message">YouTube-k joera-orrialde konbinatua eten du 2025eko uztailaren 21etik aurrera. WizeStream-k joera-orrialde lehenetsia zuzeneko emankizunekin ordezkatu du.\n\nJoera desberdineko orrialdeak ere hauta ditzakezu \"Ezarpenak &gt; Edukia &gt; Orrialde nagusiaren edukia\" atalean.</string>
+    <string name="migration_info_7_8_message">YouTube-k joera-orrialde konbinatua eten du 2025eko uztailaren 21etik aurrera. NightListen-k joera-orrialde lehenetsia zuzeneko emankizunekin ordezkatu du.\n\nJoera desberdineko orrialdeak ere hauta ditzakezu \"Ezarpenak &gt; Edukia &gt; Orrialde nagusiaren edukia\" atalean.</string>
     <string name="trending_gaming">Bideojoko joerak</string>
     <string name="trending_podcasts">Podcast joerak</string>
     <string name="trending_movies">Film eta telesail joerak</string>
@@ -1370,8 +1370,8 @@
     <string name="sign_in_confirm_not_bot_error">%1$s-ek datuak emateari uko egin dio, eskatzailea bot bat ez dela baieztatzeko saioa hasteko eskatuz.\n\nBaliteke zure IP helbidea %1$s-ek aldi baterako debekatu izana, denbora pixka bat itxaron dezakezu edo beste IP batera aldatu (adibidez, VPN bat aktibatu/itzaliz, edo WiFitik datu mugikorretara aldatuz).</string>
     <string name="service_temporary_block">%1$s zerbitzuak sare honetako eskaerak blokeatu ditu aldi baterako. Itxaron eta saiatu berriro, edo aldatu beste sare batera.</string>
     <string name="unsupported_content_in_country">Eduki hau ez dago eskuragarri hautatutako edukiaren herrialderako.\n\nAldatu zure hautaketa \"Ezarpenak &gt; Edukia &gt; Edukiaren herrialde lehenetsia\" ataletik.</string>
-    <string name="api23_requirement_dialog_title">WizeStream-ek Android 5erako euskarria kenduko du</string>
-    <string name="api23_requirement_dialog_message">Zoritxarrez, WizeStream Android 5.0 eta 5.1erako euskarria kendu duten liburutegi batzuen mende dago. Horregatik, WizeStream-en hurrengo bertsioak Android 6 edo berriagoa duten gailuetan soilik funtzionatuko du. Irakurri gehiago blog-sarreran.</string>
+    <string name="api23_requirement_dialog_title">NightListen-ek Android 5erako euskarria kenduko du</string>
+    <string name="api23_requirement_dialog_message">Zoritxarrez, NightListen Android 5.0 eta 5.1erako euskarria kendu duten liburutegi batzuen mende dago. Horregatik, NightListen-en hurrengo bertsioak Android 6 edo berriagoa duten gailuetan soilik funtzionatuko du. Irakurri gehiago blog-sarreran.</string>
     <string name="api23_requirement_dialog_blogpost">Blog-sarrera</string>
     <string name="swipe_seek_title">Irristatuz aurreratu</string>
     <string name="swipe_seek_summary">Irristatu ezkerrera edo eskuinera bideoan aurreratzeko edo atzeratzeko</string>
@@ -1509,7 +1509,7 @@
     <string name="local_media">Tokiko multimedia</string>
     <string name="local_media_browse_all_songs">Arakatu abesti guztiak</string>
     <string name="local_media_on_device">Gailu honetan</string>
-    <string name="local_media_permission_description">Baimendu WizeStream-i gailu honetan gordetako musika eta bideoak aurkitzea. Sarbidea Tokiko multimedia irekitzen duzunean bakarrik eskatzen da.</string>
+    <string name="local_media_permission_description">Baimendu NightListen-i gailu honetan gordetako musika eta bideoak aurkitzea. Sarbidea Tokiko multimedia irekitzen duzunean bakarrik eskatzen da.</string>
     <string name="local_media_grant_access">Baimendu multimediarako sarbidea</string>
     <string name="local_media_empty">Ez da bat datorren musikarik edo bideorik aurkitu gailu honetan.</string>
     <string name="local_media_search_hint">Bilatu izenburua, artista, albuma edo karpeta</string>
@@ -1663,7 +1663,7 @@
     <string name="blocked_content_clear_all">Garbitu zerrenda osoa</string>
     <string name="blocked_keywords_edit">Gehitu edo editatu gako-hitzak</string>
     <string name="independent_player_volume_title">Erreproduzigailuaren bolumen independentea</string>
-    <string name="independent_player_volume_summary">Bolumen-keinuek WizeStream gailuaren bolumenetik independenteki doitzen dute, entzungailuetan erreprodukzio isilagoa ahalbidetuz</string>
+    <string name="independent_player_volume_summary">Bolumen-keinuek NightListen gailuaren bolumenetik independenteki doitzen dute, entzungailuetan erreprodukzio isilagoa ahalbidetuz</string>
     <string name="orientation_default">Erabili lehenetsia</string>
     <string name="portrait_video_layout">Diseinu bertikala</string>
     <string name="landscape_video_layout">Diseinu horizontala</string>
