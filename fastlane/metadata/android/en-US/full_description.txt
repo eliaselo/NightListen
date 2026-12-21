@@ -1,4 +1,4 @@
-WizeStream is an independent, privacy-friendly NewPipe-based Android client with a modern interface, local-first features, and multiple services. It requires no platform account or Google Play Services.
+NightListen is an independent Android media client derived from WizeStream, which is based on NewPipe. It provides a modern interface, local-first features, and multiple media services. It requires no platform account or Google Play Services.
 
 Services include YouTube, YouTube Music, Bilibili, Niconico, PeerTube, Bandcamp, SoundCloud, and media.ccc.de.
 
@@ -17,7 +17,7 @@ Core features include:
 - Bulk-download complete playlists and play queues
 - Import and export app data for backup and migration
 
-Additional WizeStream features:
+Additional NightListen features:
 
 - Material 3-inspired surfaces, dialogs, settings, tabs, and navigation
 - Dynamic Material You colors and manual theme color presets
@@ -35,18 +35,18 @@ Additional WizeStream features:
 - Embedded metadata in generated M4A, MP4, and Opus downloads
 - A separate application ID for side-by-side installation with official NewPipe
 
-WizeStream maintains its app and integrated extractor. Report service and extractor failures to WizeStream first. Releases are available through GitHub and IzzyOnDroid.
+NightListen maintains this downstream app and its integrated extractor. Service and extractor compatibility can change as providers change their platforms. NightListen is not affiliated with or endorsed by NewPipe, TeamNewPipe, or WizeStream.
 
 Storage permissions:
 
-On Android 6-9, WizeStream can optionally use legacy storage instead of Android's Storage Access Framework. Some Fire TV devices also use it because of a platform SAF issue. It allows reading existing files and saving downloads and backups. On Android 10 and newer, SAF is always used and these permissions are not requested.
+On Android 6-9, NightListen can optionally use legacy storage instead of Android's Storage Access Framework. Some Fire TV devices also use it because of a platform SAF issue. It allows reading existing files and saving downloads and backups. On Android 10 and newer, SAF is always used and these permissions are not requested.
 
 Camera permission:
 
-WizeStream optionally uses the CAMERA permission only when the user selects Scan pairing code for local device synchronization. It lets one device scan the one-time QR code displayed by another for secure pairing. The permission is requested only when the scanner opens. WizeStream does not capture, store, or upload camera images, and camera hardware is optional.
+NightListen optionally uses the CAMERA permission only when the user selects Scan pairing code for local device synchronization. It lets one device scan the one-time QR code displayed by another for secure pairing. The permission is requested only when the scanner opens. NightListen does not capture, store, or upload camera images, and camera hardware is optional.
 
 Important project notice:
 
-WizeStream is based on NewPipe but is not affiliated with, sponsored by, or endorsed by the official NewPipe project, TeamNewPipe, or NewPipe e.V.
+NightListen is based on NewPipe but is not affiliated with, sponsored by, or endorsed by the official NewPipe project, TeamNewPipe, or NewPipe e.V.
 
-WizeStream is free software distributed under the GNU General Public License version 3 or later. It preserves upstream NewPipe credits, license notices, and third-party license information.
+NightListen is free software distributed under the GNU General Public License version 3 or later. It preserves upstream NewPipe credits, license notices, and third-party license information.
