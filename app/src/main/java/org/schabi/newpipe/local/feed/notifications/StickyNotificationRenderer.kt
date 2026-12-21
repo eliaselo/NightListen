@@ -176,7 +176,7 @@ object StickyNotificationRenderer {
         .toList()
 
     private fun base(context: Context, createdAt: Long, silent: Boolean): NotificationCompat.Builder = NotificationCompat.Builder(context, context.getString(R.string.streams_notification_channel_id))
-        .setSmallIcon(R.drawable.ic_wizestream_triangle_white)
+        .setSmallIcon(R.drawable.ic_nightlisten_notification)
         .setColor(ContextCompat.getColor(context, R.color.ic_launcher_background))
         .setCategory(NotificationCompat.CATEGORY_SOCIAL)
         .setPriority(NotificationCompat.PRIORITY_DEFAULT)

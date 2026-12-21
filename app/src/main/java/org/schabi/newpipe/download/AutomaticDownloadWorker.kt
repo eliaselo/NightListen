@@ -48,7 +48,7 @@ class AutomaticDownloadWorker(context: Context, parameters: WorkerParameters) : 
         }
         if (rules.isEmpty()) return@fromCallable Result.success()
         val notification = NotificationCompat.Builder(context, context.getString(R.string.notification_channel_id))
-            .setSmallIcon(R.drawable.ic_wizestream_triangle_white).setContentTitle(context.getString(R.string.automatic_downloads))
+            .setSmallIcon(R.drawable.ic_nightlisten_notification).setContentTitle(context.getString(R.string.automatic_downloads))
             .setOngoing(true).setProgress(0, 0, true).build()
         setForegroundAsync(ForegroundInfo(0xAD01, notification, if (Build.VERSION.SDK_INT >= 29) ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC else 0)).get()
         // Rules are device-wide, but each loader's database queries and extraction context

@@ -158,7 +158,7 @@ class SubscriptionImportWorker(
         val notification =
             NotificationCompat
                 .Builder(applicationContext, NOTIFICATION_CHANNEL_ID)
-                .setSmallIcon(R.drawable.ic_wizestream_triangle_white)
+                .setSmallIcon(R.drawable.ic_nightlisten_notification)
                 .setOngoing(true)
                 .setProgress(maxProgress, currentProgress, currentProgress == 0)
                 .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)

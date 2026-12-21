@@ -113,7 +113,7 @@ object PluginUpdateNotifications {
             putExtra(EXTRA_REVIEW, true)
         }
         return NotificationCompat.Builder(context, CHANNEL)
-            .setSmallIcon(R.drawable.ic_wizestream_update)
+            .setSmallIcon(R.drawable.ic_nightlisten_notification)
             .setContentIntent(PendingIntentCompat.getActivity(context, AVAILABLE_ID, intent, PendingIntent.FLAG_UPDATE_CURRENT, false))
             .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
             .setOnlyAlertOnce(true)

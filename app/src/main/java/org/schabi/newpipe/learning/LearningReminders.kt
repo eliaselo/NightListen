@@ -111,7 +111,7 @@ object LearningReminders {
             if (manager.getNotificationChannel(CHANNEL)?.importance == NotificationManager.IMPORTANCE_NONE) return false
         }
         val notification = NotificationCompat.Builder(context, CHANNEL)
-            .setSmallIcon(R.drawable.ic_wizestream_triangle_white)
+            .setSmallIcon(R.drawable.ic_nightlisten_notification)
             .setContentTitle(context.getString(R.string.learning_reminder_notification_title, ProfileManager.getDisplayName(context, profile)))
             .setContentText(context.getString(R.string.learning_reminder_notification_text))
             .setContentIntent(PendingIntentCompat.getActivity(context, 0, intent(context, profileId), PendingIntent.FLAG_UPDATE_CURRENT, false))

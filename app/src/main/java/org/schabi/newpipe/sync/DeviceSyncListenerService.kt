@@ -142,7 +142,7 @@ class DeviceSyncListenerService : Service() {
             this,
             NOTIFICATION_ID,
             NotificationCompat.Builder(this, NOTIFICATION_CHANNEL_ID)
-                .setSmallIcon(R.drawable.ic_wizestream_triangle_white)
+                .setSmallIcon(R.drawable.ic_nightlisten_notification)
                 .setContentTitle(getString(R.string.device_sync_listener_notification_title))
                 .setContentText(getString(R.string.device_sync_listener_notification_text))
                 .setContentIntent(
