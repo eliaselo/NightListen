@@ -61,8 +61,8 @@ dependencyResolutionManagement {
                 includeModule("com.github.evermind-zz", "hlsdownloader")
                 includeModule("com.github.TeamNewPipe", "NoNonsense-FilePicker")
                 includeModule("com.github.livefront", "bridge")
-                includeModule("com.github.lisawray", "groupie")
-                includeModule("com.github.lisawray", "groupie-viewbinding")
+                includeModule("com.github.lisawray.groupie", "groupie")
+                includeModule("com.github.lisawray.groupie", "groupie-viewbinding")
             }
         }
         // Shared GitHub runner IPs can hit Maven Central's rate limit before compilation.
