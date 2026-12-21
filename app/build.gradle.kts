@@ -84,8 +84,8 @@ configure<ApplicationExtension> {
     }
 
     defaultConfig {
-        applicationId = WIZESTREAM_APPLICATION_ID
-        resValue("string", "app_name", "WizeStream")
+        applicationId = NIGHTLISTEN_APPLICATION_ID
+        resValue("string", "app_name", "NightListen")
         buildConfigField("boolean", "NATIVE_MP3_CANDIDATE", nativeMp3Candidate.toString())
         minSdk {
             version = release(ANDROID_MIN_SDK)
@@ -122,7 +122,7 @@ configure<ApplicationExtension> {
         debug {
             isDebuggable = true
             applicationIdSuffix = if (nativeMp3Tester) ".mp3test" else ".debug"
-            resValue("string", "app_name", if (nativeMp3Tester) "WizeStream MP3 Test" else "WizeStream Debug")
+            resValue("string", "app_name", if (nativeMp3Tester) "NightListen MP3 Test" else "NightListen Debug")
             if (nativeMp3Tester) {
                 ndk { abiFilters += setOf("arm64-v8a", "armeabi-v7a") }
             }
