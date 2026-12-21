@@ -13,5 +13,5 @@
         android:strokeWidth="4"
         android:strokeLineCap="round"
         android:pathData="M67,42 C74,48 74,62 67,68 M77,34 C89,45 89,65 77,76" />
-    <circle android:fillColor="#F5DFA8" android:cx="82" android:cy="23" android:radius="2.5" />
+    <path android:fillColor="#F5DFA8" android:pathData="M82,20.5a2.5,2.5 0,1 0,0,5a2.5,2.5 0,1 0,0,-5z" />
 </vector>
