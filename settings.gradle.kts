@@ -52,20 +52,13 @@ dependencyResolutionManagement {
         exclusiveContent {
             forRepository { maven(url = "https://jitpack.io") { name = "SyncSources" } }
             filter {
-                // These source artifacts are published through JitPack. Keep each
-                // exact module exclusive so unrelated com.github artifacts (for
-                // example Clikt and SpotBugs annotations) can still use Maven Central.
+                // Only these source artifacts are hosted on JitPack. Other
+                // com.github coordinates are resolved from Maven Central.
                 includeModule("com.github.libp2p", "jvm-libp2p")
                 includeModule("com.github.Consensys-inc-archive", "noise-java")
-                includeModule("com.github.TeamNewPipe", "nanojson")
-                includeModule("com.github.evermind-zz", "hlsdownloader")
-                includeModule("com.github.TeamNewPipe", "NoNonsense-FilePicker")
-                includeModule("com.github.livefront", "bridge")
-                includeModule("com.github.lisawray.groupie", "groupie")
-                includeModule("com.github.lisawray.groupie", "groupie-viewbinding")
+                includeGroup("com.github.libp2p.jvm-libp2p")
             }
-        }
-        // Shared GitHub runner IPs can hit Maven Central's rate limit before compilation.
+        }        // Shared GitHub runner IPs can hit Maven Central's rate limit before compilation.
         // Use the same public Central mirror as the CI Robolectric SDK downloads.
         if (System.getenv("GITHUB_ACTIONS") == "true") {
             maven(url = "https://maven-central.storage-download.googleapis.com/maven2/")
