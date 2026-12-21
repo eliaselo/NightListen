@@ -58,7 +58,7 @@ class NotificationHelper internal constructor(
             .setNumber(newStreams.size)
             .setBadgeIconType(NotificationCompat.BADGE_ICON_LARGE)
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)
-            .setSmallIcon(R.drawable.ic_wizestream_triangle_white)
+            .setSmallIcon(R.drawable.ic_nightlisten_notification)
             .setColor(ContextCompat.getColor(context, R.color.ic_launcher_background))
             .setColorized(true)
             .setAutoCancel(true)
@@ -126,7 +126,7 @@ class NotificationHelper internal constructor(
             context,
             context.getString(R.string.streams_notification_channel_id)
         )
-            .setSmallIcon(R.drawable.ic_wizestream_triangle_white)
+            .setSmallIcon(R.drawable.ic_nightlisten_notification)
             .setLargeIcon(thumbnail ?: channelIcon)
             .setContentTitle(item.name)
             .setContentText(item.uploaderName?.takeIf { it.isNotBlank() } ?: data.name)

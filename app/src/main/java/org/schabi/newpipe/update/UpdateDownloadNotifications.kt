@@ -94,7 +94,7 @@ object UpdateDownloadNotifications {
             false
         )
         return NotificationCompat.Builder(context, channelId)
-            .setSmallIcon(R.drawable.ic_wizestream_update)
+            .setSmallIcon(R.drawable.ic_nightlisten_notification)
             .setContentIntent(pendingIntent)
             .setOnlyAlertOnce(true)
     }

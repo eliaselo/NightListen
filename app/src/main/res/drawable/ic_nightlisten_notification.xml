@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+
+    <!-- Monochrome NightListen mark for Android status-bar notifications. -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M8.5,2.5 A7,7 0,1 0,8.5,21.5 A6,6 0,0 1,8.5,2.5 Z" />
+    <path
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="2"
+        android:strokeLineCap="round"
+        android:fillColor="@android:color/transparent"
+        android:pathData="M12,14 L12,10 M15,18 L15,6 M18,14 L18,10 M21,12 L21,12" />
+</vector>

@@ -225,7 +225,7 @@ public final class NotificationUtil {
                 .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
                 .setCategory(NotificationCompat.CATEGORY_TRANSPORT)
                 .setShowWhen(false)
-                .setSmallIcon(R.drawable.ic_wizestream_triangle_white)
+                .setSmallIcon(R.drawable.ic_nightlisten_notification)
                 .setColor(ContextCompat.getColor(context, R.color.dark_background_color));
     }
 
