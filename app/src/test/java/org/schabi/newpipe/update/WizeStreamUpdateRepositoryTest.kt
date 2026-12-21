@@ -180,16 +180,16 @@ class WizeStreamUpdateRepositoryTest {
             [
               {
                 "tag_name": "v1.0.0",
-                "name": "WizeStream 1.0.0",
-                "html_url": "https://github.com/wizdom13/WizeStream/releases/tag/v1.0.0",
+                "name": "NightListen 1.0.0",
+                "html_url": "https://github.com/eliaselo/NightListen/releases/tag/v1.0.0",
                 "body": "Release notes",
                 "published_at": "2026-07-21T00:00:00Z",
                 "draft": false,
                 "prerelease": false,
                 "assets": [
                   {
-                    "name": "wizestream_v1.0.0.apk",
-                    "browser_download_url": "https://example.invalid/WizeStream.apk",
+                    "name": "nightlisten_v1.0.0.apk",
+                    "browser_download_url": "https://example.invalid/NightListen.apk",
                     "size": 12345,
                     "digest": "$digest"
                   }
@@ -207,7 +207,7 @@ class WizeStreamUpdateRepositoryTest {
     ) = WizeStreamUpdateRepository.Release(
         version = version,
         title = version,
-        htmlUrl = "https://github.com/wizdom13/WizeStream/releases/tag/$version",
+        htmlUrl = "https://github.com/eliaselo/NightListen/releases/tag/$version",
         body = "Release notes",
         publishedAt = publishedAt,
         draft = draft,
