@@ -67,3 +67,5 @@ NightListen is not release-ready until:
 - The APK artifact is available, its checksum and signing identity are verified, and installation is confirmed.
 
 Do not use "complete", "tested", or "ready" for a feature unless the evidence is recorded here.
+
+- 2026-12-21: Updated dependency repository routing so all `com.github.*` coordinates resolve exclusively from JitPack. This prevents GitHub-hosted Maven coordinates from being queried against Maven Central; the next CI run must verify the change.
