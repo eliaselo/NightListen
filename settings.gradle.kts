@@ -52,9 +52,17 @@ dependencyResolutionManagement {
         exclusiveContent {
             forRepository { maven(url = "https://jitpack.io") { name = "SyncSources" } }
             filter {
-                // All com.github coordinates are JitPack coordinates. Keep them
-                // exclusive to JitPack so Maven Central is never probed for them.
-                includeGroupByRegex("com\\.github\\..*")
+                // These source artifacts are published through JitPack. Keep each
+                // exact module exclusive so unrelated com.github artifacts (for
+                // example Clikt and SpotBugs annotations) can still use Maven Central.
+                includeModule("com.github.libp2p", "jvm-libp2p")
+                includeModule("com.github.Consensys-inc-archive", "noise-java")
+                includeModule("com.github.TeamNewPipe", "nanojson")
+                includeModule("com.github.evermind-zz", "hlsdownloader")
+                includeModule("com.github.TeamNewPipe", "NoNonsense-FilePicker")
+                includeModule("com.github.livefront", "bridge")
+                includeModule("com.github.lisawray", "groupie")
+                includeModule("com.github.lisawray", "groupie-viewbinding")
             }
         }
         // Shared GitHub runner IPs can hit Maven Central's rate limit before compilation.
