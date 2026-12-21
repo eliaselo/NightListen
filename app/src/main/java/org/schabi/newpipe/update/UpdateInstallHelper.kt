@@ -56,7 +56,7 @@ object UpdateInstallHelper {
             )
             val intent = Intent(Intent.ACTION_VIEW).apply {
                 setDataAndType(uri, APK_MIME_TYPE)
-                clipData = ClipData.newRawUri("WizeStream update", uri)
+                clipData = ClipData.newRawUri("NightListen update", uri)
                 addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                 addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             }
