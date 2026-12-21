@@ -1,7 +1,7 @@
-# WizeStream documentation
+# NightListen documentation
 
 This directory contains the project's app guides, integration notes, theme format and release records.
-For the website's user handbook and public FAQ, visit [wizestream.org](https://wizestream.org).
+The app's public guides and release notes are maintained in this repository.
 Website source and its build instructions live in [web/](../web/README.md).
 
 ## App guides
@@ -15,7 +15,7 @@ Website source and its build instructions live in [web/](../web/README.md).
 - [Learning Mode](learning-mode.md)
 - [Nightly builds](nightly-builds.md)
 - [Service plugins: installation, compatibility and native API 2.0](plugins.md)
-- [Plugin catalogs and individual service descriptions](https://wizestream.org/plugins.html)
+- [Service plugins and individual service descriptions](plugins.md)
 - [Completed HLS video downloads](hls-downloads.md)
 - [Downloaded media likes and local recommendations](downloaded-likes.md)
 - [Per-channel playback mute](channel-playback-mute.md)

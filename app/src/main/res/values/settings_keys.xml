@@ -309,7 +309,7 @@
     <string name="dark_theme_key">dark_theme</string>
     <string name="black_theme_key">black_theme</string>
     <string name="auto_device_theme_key">auto_device_theme</string>
-    <string name="default_theme_value">@string/auto_device_theme_key</string>
+    <string name="default_theme_value">@string/dark_theme_key</string>
     <string name="default_night_theme_value">@string/dark_theme_key</string>
     <string name="theme_color_key">theme_color</string>
     <string name="theme_color_follow_system_value">follow_system</string>
@@ -325,8 +325,8 @@
     <string name="theme_color_red_value">red</string>
     <string name="theme_color_custom_value">custom</string>
     <string name="custom_theme_color_key">custom_theme_color</string>
-    <string name="custom_theme_color_default">#C62026</string>
-    <string name="default_theme_color_value">@string/theme_color_follow_system_value</string>
+    <string name="custom_theme_color_default">#E5C16B</string>
+    <string name="default_theme_color_value">@string/theme_color_wizestream_value</string>
     <string-array name="theme_color_values_list">
         <item>@string/theme_color_follow_system_value</item>
         <item>@string/theme_color_wizestream_value</item>

@@ -6,7 +6,7 @@ set -euo pipefail
 version="${1:?Provide the installed build version or commit label}"
 output_root="${2:?Provide an evidence output directory}"
 rounds="${3:-12}"
-package="org.wisso.newpipematerial"
+package="com.nightlisten.player"
 
 if [[ ! "$rounds" =~ ^[1-9][0-9]*$ ]] || ((rounds > 40)); then
     echo "Rounds must be between 1 and 40." >&2
@@ -19,7 +19,7 @@ if [[ -n "${ANDROID_SERIAL:-}" ]]; then
 fi
 
 if ! "${adb_cmd[@]}" shell pm path "$package" | grep -q '^package:'; then
-    echo "WizeStream is not installed on the selected device." >&2
+    echo "NightListen is not installed on the selected device." >&2
     exit 1
 fi
 
@@ -37,7 +37,7 @@ mkdir -p "$output"
 } > "$output/device.txt"
 
 printf 'round,pid,total_pss_kib\n' > "$output/memory.csv"
-echo "Open WizeStream, select the Home tab and let the content settle."
+echo "Open NightListen, select the Home tab and let the content settle."
 echo "For each round, switch Home → For You → What's New → Bookmarks → Home."
 echo "Use the same sequence and wait duration on every build."
 

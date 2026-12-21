@@ -188,18 +188,18 @@
 
     <!-- Theme color preset overlays -->
     <style name="ThemeOverlay_wizestream_ThemeColor_wizestream">
-        <item name="colorPrimary">#46674F</item>
-        <item name="colorPrimaryFixedDim">#AED4AF</item>
+        <item name="colorPrimary">#73551F</item>
+        <item name="colorPrimaryFixedDim">#E5C16B</item>
         <item name="colorOnPrimary">#FFFFFF</item>
-        <item name="colorPrimaryDark">#C9ECCB</item>
-        <item name="colorPrimaryContainer">#C9ECCB</item>
-        <item name="colorOnPrimaryContainer">#01210D</item>
-        <item name="colorSecondary">#52634F</item>
+        <item name="colorPrimaryDark">#F5DFA8</item>
+        <item name="colorPrimaryContainer">#F5DFA8</item>
+        <item name="colorOnPrimaryContainer">#211A0B</item>
+        <item name="colorSecondary">#5A426F</item>
         <item name="colorOnSecondary">#FFFFFF</item>
-        <item name="colorAccent">#52634F</item>
-        <item name="colorControlActivated">#46674F</item>
-        <item name="colorSecondaryContainer">#D5E8CF</item>
-        <item name="colorOnSecondaryContainer">#10200F</item>
+        <item name="colorAccent">#5A426F</item>
+        <item name="colorControlActivated">#73551F</item>
+        <item name="colorSecondaryContainer">#E8DDF7</item>
+        <item name="colorOnSecondaryContainer">#241B32</item>
     </style>
 
     <style name="ThemeOverlay_wizestream_ThemeColor_Neutral">

@@ -167,14 +167,14 @@ jobs:
           BUILD_TOOLS_VERSION="36.1.0"
           AAPT="$ANDROID_HOME/build-tools/$BUILD_TOOLS_VERSION/aapt"
           "$AAPT" dump badging "$APK_PATH" | tee "$RUNNER_TEMP/debug-apk-badging.txt"
-          grep -q "package: name='org.wisso.newpipematerial.debug'" "$RUNNER_TEMP/debug-apk-badging.txt"
-          grep -q "application-label:'WizeStream Debug'" "$RUNNER_TEMP/debug-apk-badging.txt"
+          grep -q "package: name='com.nightlisten.player.debug'" "$RUNNER_TEMP/debug-apk-badging.txt"
+          grep -q "application-label:'NightListen Debug'" "$RUNNER_TEMP/debug-apk-badging.txt"
 
       - name: Upload APK
         uses: actions/upload-artifact@v7
         with:
           retention-days: 1
-          name: wizestream-debug-apk
+          name: nightlisten-debug-apk
           path: app/build/outputs/apk/debug/*.apk
 
       - name: Build the documented WizeStream plugin template

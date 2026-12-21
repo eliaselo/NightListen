@@ -120,6 +120,30 @@ class ChangelogValidationTest(unittest.TestCase):
                 self.assertIn("Prepared release fix.", result)
                 self.assertIn("Work for a later release.", result)
 
+    def test_nightlisten_version_constants_and_release_heading_are_supported(self):
+        self.config.write_text(
+            """const val NIGHTLISTEN_VERSION_MAJOR = 1
+const val NIGHTLISTEN_VERSION_MINOR = 49
+const val NIGHTLISTEN_VERSION_PATCH = 2
+""",
+            encoding="utf-8",
+        )
+        nightlisten = """## Unreleased
+
+- Pending NightListen work.
+
+## NightListen 1.49.2 (`1049002`)
+
+- NightListen release fix.
+
+## NightListen 1.49.1 (`1049001`)
+
+- Earlier release fix.
+"""
+        result = CHANGELOG.generate(nightlisten, require_release=True)
+        self.assertIn("NightListen 1.49.2", result)
+        self.assertIn('data-version="1.49.2" data-version-code="1049002"', result)
+        self.assertIn("NightListen release fix.", result)
     def test_release_codes_still_have_to_be_unique_and_newest_first(self):
         out_of_order = HISTORY + "\n## WizeStream 1.49.2 (`1049002`)\n\n- Newer fix.\n"
         for markdown in (NUMBERED + "\n" + HISTORY, out_of_order):

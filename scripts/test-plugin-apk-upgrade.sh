@@ -4,7 +4,7 @@ set -euo pipefail
 # Only operate on a disposable, fresh emulator. Never clear or uninstall an
 # existing application, and never install a release-signed application.
 DEVICE_SERIAL="${ANDROID_SERIAL:-emulator-5554}"
-HOST_PACKAGE=org.wisso.newpipematerial.debug
+HOST_PACKAGE=com.nightlisten.player.debug
 TEST_PACKAGE="$HOST_PACKAGE.test"
 TEST_CLASS=org.schabi.newpipe.plugin.PluginApkUpgradeTest
 APK_DIR="${1:?Usage: test-plugin-apk-upgrade.sh APK_DIRECTORY}"

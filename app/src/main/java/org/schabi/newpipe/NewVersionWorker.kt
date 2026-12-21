@@ -142,7 +142,7 @@ class NewVersionWorker(
         } catch (e: IOException) {
             Log.w(
                 TAG,
-                "Could not fetch WizeStream GitHub releases: probably network problem",
+                "Could not fetch NightListen GitHub releases: probably network problem",
                 e
             )
             Result.failure()
@@ -150,7 +150,7 @@ class NewVersionWorker(
             Log.e(TAG, "ReCaptchaException should never happen here.", e)
             Result.failure()
         } catch (e: Exception) {
-            Log.w(TAG, "Could not check WizeStream GitHub releases", e)
+            Log.w(TAG, "Could not check NightListen GitHub releases", e)
             Result.failure()
         }
     }
@@ -187,7 +187,7 @@ class NewVersionWorker(
         const val OUTPUT_PUBLISHED_AT = "publishedAt"
 
         /**
-         * Start a worker which checks GitHub Releases for WizeStream updates.
+         * Start a worker which checks GitHub Releases for NightListen updates.
          * Manual checks bypass the stored expiry timestamp, while automatic checks respect it
          * to avoid contacting GitHub on every app launch.
          */

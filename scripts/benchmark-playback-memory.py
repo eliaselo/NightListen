@@ -186,7 +186,7 @@ def main():
     record.add_argument("--output", required=True, type=Path)
     record.add_argument("--label", required=True)
     record.add_argument("--case-id", required=True, help="Non-private label for the matched video and codec")
-    record.add_argument("--package", default="org.wisso.newpipematerial")
+    record.add_argument("--package", default="com.nightlisten.player")
     record.add_argument("--serial", default=os.environ.get("ANDROID_SERIAL"))
     record.add_argument("--expected-version-code", type=int)
     record.add_argument("--workload", choices=("local720p", "youtube720p"), required=True)

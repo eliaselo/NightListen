@@ -15,6 +15,10 @@ on:
       - 'fastlane/metadata/android/**/full_description.txt'
       - '.github/workflows/fastlane-metadata.yml'
 
+concurrency:
+  group: nightlisten-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
 jobs:
   validate-full-descriptions:
     runs-on: ubuntu-latest

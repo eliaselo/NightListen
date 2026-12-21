@@ -19,13 +19,17 @@ plugins {
     checkstyle
 }
 
-val releaseStoreFile = System.getenv("WIZESTREAM_RELEASE_STORE_FILE")
+val releaseStoreFile = System.getenv("NIGHTLISTEN_RELEASE_STORE_FILE")
+    ?: System.getenv("WIZESTREAM_RELEASE_STORE_FILE")
     ?: System.getenv("NEWPIPE_MATERIAL_RELEASE_STORE_FILE")
-val releaseStorePassword = System.getenv("WIZESTREAM_RELEASE_STORE_PASSWORD")
+val releaseStorePassword = System.getenv("NIGHTLISTEN_RELEASE_STORE_PASSWORD")
+    ?: System.getenv("WIZESTREAM_RELEASE_STORE_PASSWORD")
     ?: System.getenv("NEWPIPE_MATERIAL_RELEASE_STORE_PASSWORD")
-val releaseKeyAlias = System.getenv("WIZESTREAM_RELEASE_KEY_ALIAS")
+val releaseKeyAlias = System.getenv("NIGHTLISTEN_RELEASE_KEY_ALIAS")
+    ?: System.getenv("WIZESTREAM_RELEASE_KEY_ALIAS")
     ?: System.getenv("NEWPIPE_MATERIAL_RELEASE_KEY_ALIAS")
-val releaseKeyPassword = System.getenv("WIZESTREAM_RELEASE_KEY_PASSWORD")
+val releaseKeyPassword = System.getenv("NIGHTLISTEN_RELEASE_KEY_PASSWORD")
+    ?: System.getenv("WIZESTREAM_RELEASE_KEY_PASSWORD")
     ?: System.getenv("NEWPIPE_MATERIAL_RELEASE_KEY_PASSWORD")
 val hasReleaseSigningConfig = listOf(
     releaseStoreFile,
@@ -84,8 +88,8 @@ configure<ApplicationExtension> {
     }
 
     defaultConfig {
-        applicationId = WIZESTREAM_APPLICATION_ID
-        resValue("string", "app_name", "WizeStream")
+        applicationId = NIGHTLISTEN_APPLICATION_ID
+        resValue("string", "app_name", "NightListen")
         buildConfigField("boolean", "NATIVE_MP3_CANDIDATE", nativeMp3Candidate.toString())
         minSdk {
             version = release(ANDROID_MIN_SDK)
@@ -95,9 +99,9 @@ configure<ApplicationExtension> {
         }
 
         versionCode = System.getProperty("versionCodeOverride")?.toInt()
-            ?: WIZESTREAM_VERSION_CODE
+            ?: NIGHTLISTEN_VERSION_CODE
 
-        versionName = WIZESTREAM_VERSION_NAME
+        versionName = NIGHTLISTEN_VERSION_NAME
         System.getProperty("versionNameSuffix")?.let { versionNameSuffix = it }
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
@@ -122,7 +126,7 @@ configure<ApplicationExtension> {
         debug {
             isDebuggable = true
             applicationIdSuffix = if (nativeMp3Tester) ".mp3test" else ".debug"
-            resValue("string", "app_name", if (nativeMp3Tester) "WizeStream MP3 Test" else "WizeStream Debug")
+            resValue("string", "app_name", if (nativeMp3Tester) "NightListen MP3 Test" else "NightListen Debug")
             if (nativeMp3Tester) {
                 ndk { abiFilters += setOf("arm64-v8a", "armeabi-v7a") }
             }
