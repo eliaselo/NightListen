@@ -5,7 +5,7 @@ set -euo pipefail
 # Usage: scripts/benchmark-ui-responsiveness.sh v1.40.0 /tmp/wize-perf
 version="${1:?Provide a version label (e.g. v1.40.0)}"
 output_root="${2:?Provide a results directory}"
-package="org.wisso.newpipematerial"
+package="com.nightlisten.player"
 activity="org.schabi.newpipe.MainActivity"
 output="$output_root/$version"
 mkdir -p "$output"
@@ -14,7 +14,7 @@ if [[ -n "${ANDROID_SERIAL:-}" ]]; then
     adb_cmd+=(-s "$ANDROID_SERIAL")
 fi
 if ! "${adb_cmd[@]}" shell pm path "$package" | grep -q '^package:'; then
-    echo "WizeStream is not installed on the selected device." >&2
+    echo "NightListen is not installed on the selected device." >&2
     exit 1
 fi
 

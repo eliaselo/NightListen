@@ -33,11 +33,11 @@ def app_version_code(text: str) -> int:
     values = {}
     for part in ("MAJOR", "MINOR", "PATCH"):
         match = re.search(
-            rf"const val WIZESTREAM_VERSION_{part} = (\d+)",
+            rf"const val (?:NIGHTLISTEN|WIZESTREAM)_VERSION_{part} = (\d+)",
             text,
         )
         if not match:
-            raise ValueError(f"Could not read WIZESTREAM_VERSION_{part}")
+            raise ValueError(f"Could not read NIGHTLISTEN/WIZESTREAM_VERSION_{part}")
         values[part] = int(match.group(1))
 
     return (
@@ -65,12 +65,12 @@ def main() -> int:
     if current_version <= base_version:
         print(
             "Room database schema changed "
-            f"({base_db} -> {current_db}) without increasing the WizeStream "
+            f"({base_db} -> {current_db}) without increasing the NightListen "
             f"version code ({base_version} -> {current_version}).",
             file=sys.stderr,
         )
         print(
-            "Bump WIZESTREAM_VERSION_MAJOR/MINOR/PATCH in ProjectConfig.kt "
+            "Bump NIGHTLISTEN_VERSION_MAJOR/MINOR/PATCH in ProjectConfig.kt "
             "in the same PR as the schema migration.",
             file=sys.stderr,
         )

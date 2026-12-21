@@ -5,7 +5,7 @@ if [[ ${AUDIT_SCOPE:-smoke} != full ]]; then
     args+=(-Pandroid.testInstrumentationRunnerArguments.class=org.schabi.newpipe.player.ui.PlayerActionVisibilityViewsTest,org.schabi.newpipe.local.subscription.SubscriptionNameScrollingTest)
 fi
 adb logcat -c
-adb logcat -v raw -s WizeStreamAudit:I > leak-summary.txt &
+adb logcat -v raw -s NightListenAudit:I > leak-summary.txt &
 logger_pid=$!
 trap 'kill "$logger_pid" 2>/dev/null || true' EXIT
 ./gradlew :app:connectedDebugAndroidTest -DskipFormatKtlint "${args[@]}"

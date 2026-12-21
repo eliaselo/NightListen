@@ -1,8 +1,8 @@
-# Building WizeStream
+# Building NightListen
 
-WizeStream includes the complete extractor and timeago-parser sources directly in the `app`
+NightListen includes the complete extractor and timeago-parser sources directly in the `app`
 module. Java sources live under `app/src/main/java`, protocol definitions under
-`app/src/main/proto`, and their unit tests under `app/src/test/java`. Every WizeStream commit and
+`app/src/main/proto`, and their unit tests under `app/src/test/java`. Every NightListen commit and
 release tag therefore records and builds the application and service extraction logic together.
 
 ## Requirements
@@ -24,8 +24,8 @@ sdkmanager "platforms;android-37.0" "build-tools;36.1.0" "ndk;28.2.13676358"
 ## Clone the exact source
 
 ```bash
-git clone https://github.com/wizdom13/WizeStream.git
-cd WizeStream
+git clone https://github.com/eliaselo/NightListen.git
+cd NightListen
 ```
 
 No submodule initialization, separate extractor checkout, or separate extractor build is required.
@@ -119,8 +119,8 @@ creating commits.
 
 ## Versioning and release tags
 
-Stable WizeStream releases use semantic versions in `MAJOR.MINOR.PATCH` form. Update the three
-`WIZESTREAM_VERSION_*` components in `buildSrc/src/main/kotlin/ProjectConfig.kt`; do not derive
+Stable NightListen releases use semantic versions in `MAJOR.MINOR.PATCH` form. Update the three
+`NIGHTLISTEN_VERSION_*` components in `buildSrc/src/main/kotlin/ProjectConfig.kt`; do not derive
 them from a NewPipe version.
 
 The Android version code is encoded as:
@@ -136,24 +136,23 @@ as `vMAJOR.MINOR.PATCH`. The release workflow rejects a tag that does not match 
 
 ## Release signing
 
-Provide all four WizeStream signing variables before running `scripts/build.sh release`:
+Provide all four NightListen signing variables before running `scripts/build.sh release` or the NightListen release workflow:
 
 ```text
-WIZESTREAM_RELEASE_STORE_FILE
-WIZESTREAM_RELEASE_STORE_PASSWORD
-WIZESTREAM_RELEASE_KEY_ALIAS
-WIZESTREAM_RELEASE_KEY_PASSWORD
+NIGHTLISTEN_RELEASE_STORE_FILE
+NIGHTLISTEN_RELEASE_STORE_PASSWORD
+NIGHTLISTEN_RELEASE_KEY_ALIAS
+NIGHTLISTEN_RELEASE_KEY_PASSWORD
 ```
 
-The legacy `NEWPIPE_MATERIAL_RELEASE_*` names remain accepted as fallbacks so existing CI secrets and local build environments continue to work during migration.
+The legacy `WIZESTREAM_RELEASE_*` and `NEWPIPE_MATERIAL_RELEASE_*` names remain accepted as fallbacks during migration. Do not commit a keystore or signing password to the repository.
 
 The resulting APK is written under `app/build/outputs/apk/release/`. The release workflow
-publishes the existing `wizestream_vX.Y.Z.apk` ARM asset and a separate
-`wizestream_vX.Y.Z_x86_64.apk` asset so ARM downloads do not increase in size.
+publishes the ARM APK for Android phones as `nightlisten_vX.Y.Z.apk`. The initial NightListen release workflow targets ARM64/ARMv7 devices; x86_64 builds remain available as a separate manual build target.
 
 ## Reproducible release rule
 
-Every published WizeStream APK must be built from the exact commit referenced by its release tag.
+Every published NightListen APK must be built from the exact commit referenced by its release tag.
 That commit includes the integrated extractor source under `app/src/main/java`. An APK must not be
 replaced with one built from a newer untagged commit; publish a new version and tag instead.
 

@@ -7,9 +7,9 @@ collect_previews() {
     mkdir -p "$ROOT_DIR/app/build/reports/androidTests/connected"
     timeout 10s adb logcat -d -b main -b system -b crash \
         > "$ROOT_DIR/app/build/reports/androidTests/connected/device-logcat.txt" || true
-    timeout 10s adb pull /sdcard/Download/wizestream-player-layout-previews \
+    timeout 10s adb pull /sdcard/Download/nightlisten-player-layout-previews \
         "${RUNNER_TEMP:-$ROOT_DIR/app/build/outputs}/player-layout-previews" || true
-    local history_traces=/sdcard/Android/data/org.wisso.newpipematerial.debug/files/history-navigation
+    local history_traces=/sdcard/Android/data/com.nightlisten.player.debug/files/history-navigation
     if timeout 5s adb shell test -d "$history_traces"; then
         timeout 10s adb pull "$history_traces" \
             "$ROOT_DIR/app/build/reports/androidTests/connected/history-navigation" || true

@@ -13,7 +13,7 @@ ROOT = Path(__file__).resolve().parent.parent
 SOURCE = ROOT / "docs/changelogs.md"
 TARGET = ROOT / "app/src/main/assets/changelog.html"
 RELEASE_DATES = ROOT / "docs/release-dates.json"
-RELEASE = re.compile(r"## WizeStream ([^ ]+) \(`(\d+)`\)")
+RELEASE = re.compile(r"## (WizeStream|NightListen) ([^ ]+) \(`(\d+)`\)")
 INLINE = re.compile(r"\[([^\]]+)\]\((https?://[^\s)]+)\)|\*\*(.+?)\*\*|`([^`]+)`")
 
 
@@ -75,7 +75,7 @@ def generate(markdown, *, require_release=False):
     for line in markdown.splitlines():
         release = RELEASE.fullmatch(line)
         if release or line == "## Unreleased":
-            current = {"version": release[1] if release else None, "code": int(release[2]) if release else None, "lines": []}
+            current = {"brand": release[1] if release else "NightListen", "version": release[2] if release else None, "code": int(release[3]) if release else None, "lines": []}
             sections.append(current)
         elif current is not None:
             if line.startswith("## "):
@@ -86,7 +86,7 @@ def generate(markdown, *, require_release=False):
     if not codes or codes != sorted(set(codes), reverse=True):
         raise ValueError("Release version codes must be unique and newest first")
     config = (ROOT / "buildSrc/src/main/kotlin/ProjectConfig.kt").read_text(encoding="utf-8")
-    parts = [int(re.search(rf"const val WIZESTREAM_VERSION_{part} = (\d+)", config)[1]) for part in ("MAJOR", "MINOR", "PATCH")]
+    parts = [int(re.search(rf"const val (?:NIGHTLISTEN|WIZESTREAM)_VERSION_{part} = (\d+)", config)[1]) for part in ("MAJOR", "MINOR", "PATCH")]
     version = ".".join(map(str, parts))
     code = parts[0] * 1_000_000 + parts[1] * 1_000 + parts[2]
     release_dates = json.loads(RELEASE_DATES.read_text(encoding="utf-8"))
@@ -94,7 +94,7 @@ def generate(markdown, *, require_release=False):
         current_heading = any(section["version"] == version or section["code"] == code for section in releases)
         development_version = code > codes[0] and version not in release_dates and not current_heading
         if require_release or not development_version:
-            raise ValueError(f"Add numbered release notes for WizeStream {version} ({code}) to {SOURCE.relative_to(ROOT)}")
+            raise ValueError(f"Add numbered release notes for {releases[0]['brand']} {version} ({code}) to {SOURCE.relative_to(ROOT)}")
         if not any(section["code"] is None and blocks(section["lines"]) for section in sections):
             raise ValueError(f"Add development notes under ## Unreleased in {SOURCE.relative_to(ROOT)}")
     toc = []
@@ -105,7 +105,7 @@ def generate(markdown, *, require_release=False):
             continue
         version = section["version"]
         anchor = f"release-{section['code']}" if version else "unreleased"
-        title = f"WizeStream {version}" if version else "Unreleased"
+        title = f"{section['brand']} {version}" if version else "Unreleased"
         attributes = f' data-version="{html.escape(version, quote=True)}" data-version-code="{section["code"]}"' if version else ""
         released_on = release_dates.get(version) if version else None
         if released_on:

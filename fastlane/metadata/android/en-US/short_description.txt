@@ -1,1 +1,1 @@
-Independent, privacy-friendly NewPipe-based streaming client.
+Private streaming, local music and focused playback tools.

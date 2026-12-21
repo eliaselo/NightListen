@@ -19,7 +19,7 @@ plugins {
 }
 
 enableFeaturePreview("TYPESAFE_PROJECT_ACCESSORS")
-rootProject.name = "WizeStream"
+rootProject.name = "NightListen"
 
 android {
     execution {
