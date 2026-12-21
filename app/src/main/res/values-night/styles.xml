@@ -99,18 +99,18 @@
     </style>
 
     <style name="ThemeOverlay_wizestream_ThemeColor_Yellow">
-        <item name="colorPrimary">#E3C54D</item>
-        <item name="colorPrimaryFixedDim">#E3C54D</item>
-        <item name="colorOnPrimary">#3B2F00</item>
-        <item name="colorPrimaryDark">#554600</item>
-        <item name="colorPrimaryContainer">#554600</item>
-        <item name="colorOnPrimaryContainer">#FFE176</item>
-        <item name="colorSecondary">#D1C6A1</item>
-        <item name="colorOnSecondary">#363016</item>
-        <item name="colorAccent">#D1C6A1</item>
-        <item name="colorControlActivated">#E3C54D</item>
-        <item name="colorSecondaryContainer">#4E472A</item>
-        <item name="colorOnSecondaryContainer">#EEE2BC</item>
+        <item name="colorPrimary">#D8B56D</item>
+        <item name="colorPrimaryFixedDim">#D8B56D</item>
+        <item name="colorOnPrimary">#2A1D06</item>
+        <item name="colorPrimaryDark">#5C4520</item>
+        <item name="colorPrimaryContainer">#5C4520</item>
+        <item name="colorOnPrimaryContainer">#F3DCA6</item>
+        <item name="colorSecondary">#C2AD83</item>
+        <item name="colorOnSecondary">#302515</item>
+        <item name="colorAccent">#C2AD83</item>
+        <item name="colorControlActivated">#D8B56D</item>
+        <item name="colorSecondaryContainer">#443722</item>
+        <item name="colorOnSecondaryContainer">#E8D6B2</item>
     </style>
 
     <style name="ThemeOverlay_wizestream_ThemeColor_Orange">

@@ -1,11 +1,11 @@
-# Creating WizeStream theme packs
+# Creating NightListen theme packs
 
 Theme packs are portable, **data-only JSON files**. Version 1 provides named palette recipes.
 Version 2 adds glass surfaces, native listening-player templates and embedded PNG
 skins/artwork/icons. Version 3 adds custom `#RRGGBB` palette seeds in the existing accent
 fields and retains the v2 extensions. All three versions can be imported. Older apps
 reject versions they do not support instead of silently discarding custom colors.
-Version 2 packs require WizeStream 1.35.0 or later. Use version 1 palette recipes
+Version 2 packs use the theme-pack format introduced upstream in WizeStream 1.35.0; NightListen retains that format for import compatibility. Use version 1 palette recipes
 when sharing packs with older app versions.
 
 Themes never execute HTML, CSS, JavaScript, native code or plugins. They cannot add

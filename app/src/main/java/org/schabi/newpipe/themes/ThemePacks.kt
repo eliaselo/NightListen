@@ -69,7 +69,7 @@ object ThemePacks {
         val accent = ThemeHelper.getThemeColorPreference(context)
         val customSeed = CustomAccentColors.value(context)
         return ThemePack(
-            "My WizeStream theme",
+            "My NightListen theme",
             "Theme creator",
             if (mode == "auto_device_theme") "system" else mode.removeSuffix("_theme"),
             night.removeSuffix("_theme"),

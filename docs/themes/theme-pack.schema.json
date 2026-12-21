@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "WizeStream theme packs v1, v2 and v3",
+  "title": "NightListen-compatible theme packs v1, v2 and v3",
   "type": "object",
   "additionalProperties": false,
   "required": [

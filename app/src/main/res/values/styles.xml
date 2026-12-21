@@ -278,18 +278,18 @@
     </style>
 
     <style name="ThemeOverlay_wizestream_ThemeColor_Yellow">
-        <item name="colorPrimary">#705D00</item>
-        <item name="colorPrimaryFixedDim">#E3C54D</item>
+        <item name="colorPrimary">#73561F</item>
+        <item name="colorPrimaryFixedDim">#D8B56D</item>
         <item name="colorOnPrimary">#FFFFFF</item>
-        <item name="colorPrimaryDark">#FFE176</item>
-        <item name="colorPrimaryContainer">#FFE176</item>
-        <item name="colorOnPrimaryContainer">#231B00</item>
-        <item name="colorSecondary">#665E40</item>
+        <item name="colorPrimaryDark">#E8D6B2</item>
+        <item name="colorPrimaryContainer">#F5E2B8</item>
+        <item name="colorOnPrimaryContainer">#261A05</item>
+        <item name="colorSecondary">#6D5A35</item>
         <item name="colorOnSecondary">#FFFFFF</item>
-        <item name="colorAccent">#665E40</item>
-        <item name="colorControlActivated">#705D00</item>
-        <item name="colorSecondaryContainer">#EEE2BC</item>
-        <item name="colorOnSecondaryContainer">#211B04</item>
+        <item name="colorAccent">#6D5A35</item>
+        <item name="colorControlActivated">#73561F</item>
+        <item name="colorSecondaryContainer">#F0E3C8</item>
+        <item name="colorOnSecondaryContainer">#261E0D</item>
     </style>
 
     <style name="ThemeOverlay_wizestream_ThemeColor_Orange">

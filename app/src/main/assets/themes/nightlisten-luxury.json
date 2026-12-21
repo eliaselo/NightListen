@@ -1,0 +1,13 @@
+{
+  "format": "wizestream-theme",
+  "version": 3,
+  "name": "NightListen Midnight Luxury",
+  "author": "NightListen",
+  "mode": "dark",
+  "night": "dark",
+  "lightAccent": "#D8B56D",
+  "darkAccent": "#D8B56D",
+  "player": {
+    "layout": "vinyl"
+  }
+}

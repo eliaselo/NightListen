@@ -1,6 +1,6 @@
 {
   "scale_to_square_image_in_notifications": false,
-  "theme_color": "follow_system",
+  "theme_color": "yellow",
   "resume_on_audio_focus_gain": false,
   "use_inexact_seek_key": false,
   "tablet_mode": "auto",
@@ -69,7 +69,7 @@
   "youtube_restricted_mode_enabled": false,
   "hide_members_only_videos": false,
   "blocked_keywords_channel_names": false,
-  "playback_pitch_key": 1.0,
+  "playback_pitch_key": 1,
   "file_rename_charset": "CHARSET_MOST_SPECIAL",
   "streams_notifications_network": "wifi",
   "enable_streams_notifications": false,
@@ -95,7 +95,7 @@
   "show_description": true,
   "adjustment_step_key": 0.1,
   "default_audio_format": "audio_m4a",
-  "playback_speed_key": 1.0,
+  "playback_speed_key": 1,
   "seekbar_preview_thumbnail_key": "seekbar_preview_thumbnail_high_quality",
   "left_gesture_control": "brightness_control",
   "show_play_with_kodi": false,
@@ -103,5 +103,6 @@
   "stream_info_selected_tab": "NEXT VIDEO",
   "service": "YouTube",
   "show_hold_to_append": true,
-  "downloads_queue_limit": true
+  "downloads_queue_limit": true,
+  "active_theme_pack_v1": "{\"format\":\"wizestream-theme\",\"version\":3,\"name\":\"NightListen Midnight Luxury\",\"author\":\"NightListen\",\"mode\":\"dark\",\"night\":\"dark\",\"lightAccent\":\"#D8B56D\",\"darkAccent\":\"#D8B56D\",\"player\":{\"layout\":\"vinyl\"}}"
 }
