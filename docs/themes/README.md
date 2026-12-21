@@ -15,6 +15,8 @@ This is the extension foundation for #1105 and #1130, not an arbitrary layout en
 
 The `wizestream-theme` format identifier is retained for backward compatibility with upstream theme packs.
 
+On a fresh NightListen installation, **NightListen Midnight Luxury** is applied by default. It uses dark mode, warm-gold `#D8B56D` accents, deep navy surfaces and the vinyl template in Listen mode. It is also available under **Settings → Appearance → Theme packs → Built-in theme packs**.
+
 ## Import, preview, export and recovery
 
 1. Open **Settings → Appearance → Theme packs**.
