@@ -52,9 +52,9 @@ dependencyResolutionManagement {
         exclusiveContent {
             forRepository { maven(url = "https://jitpack.io") { name = "SyncSources" } }
             filter {
-                includeModule("com.github.libp2p", "jvm-libp2p")
-                includeModule("com.github.Consensys-inc-archive", "noise-java")
-                includeGroup("com.github.libp2p.jvm-libp2p")
+                // All com.github coordinates are JitPack coordinates. Keep them
+                // exclusive to JitPack so Maven Central is never probed for them.
+                includeGroupByRegex("com\\.github\\..*")
             }
         }
         // Shared GitHub runner IPs can hit Maven Central's rate limit before compilation.
