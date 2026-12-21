@@ -65,7 +65,7 @@
     <string name="learning_playlist_progress_key" translatable="false">learning_playlist_progress_enabled</string>
     <string name="learning_count_background_key" translatable="false">learning_count_background_playback</string>
     <string name="learning_mode_title">Enable Learning Mode</string>
-    <string name="learning_mode_summary">Show optional learning tools without changing the normal WizeStream experience</string>
+    <string name="learning_mode_summary">Show optional learning tools without changing the normal NightListen experience</string>
     <string name="learning_notes_title">Timestamped notes</string>
     <string name="learning_notes_summary">Create notes linked to exact positions in videos</string>
     <string name="learning_playlist_progress_title">Playlist progress</string>
@@ -284,7 +284,7 @@
     <string name="popup_remember_size_pos_title">Remember popup properties</string>
     <string name="popup_remember_size_pos_summary">Remember last size and position of popup</string>
     <string name="native_pip_title">Android picture-in-picture</string>
-    <string name="native_pip_summary">Keep visible video playback in the system picture-in-picture window when leaving WizeStream</string>
+    <string name="native_pip_summary">Keep visible video playback in the system picture-in-picture window when leaving NightListen</string>
     <string name="primary_floating_player_action_title">Primary floating player action</string>
     <string-array name="primary_floating_player_action_entries">
         <item>@string/controls_pip_title</item>
@@ -441,7 +441,7 @@
     <string name="device_sync_listener_channel_name">Device synchronization</string>
     <string name="device_sync_listener_channel_description">Keeps paired devices reachable for local background synchronization</string>
     <string name="device_sync_listener_notification_title">Device sync is ready</string>
-    <string name="device_sync_listener_notification_text">Listening for trusted WizeStream devices on the local network</string>
+    <string name="device_sync_listener_notification_text">Listening for trusted NightListen devices on the local network</string>
     <string name="device_sync_sync_in_progress">Synchronizing data…</string>
     <string name="device_sync_sync_complete_title">Synchronization complete</string>
     <string name="device_sync_report_overview">Overview</string>
@@ -484,10 +484,10 @@
     <string name="device_sync_android_version_unsupported">Secure device synchronization requires Android 7.0 or newer on this device</string>
     <string name="device_sync_identity_title">This device PeerID</string>
     <string name="device_sync_show_code_title">Show pairing code</string>
-    <string name="device_sync_show_code_summary">Let another WizeStream device scan or copy this one-time pairing code</string>
+    <string name="device_sync_show_code_summary">Let another NightListen device scan or copy this one-time pairing code</string>
     <string name="device_sync_scan_code_title">Scan pairing code</string>
-    <string name="device_sync_scan_code_summary">Scan the QR code displayed by another WizeStream device</string>
-    <string name="device_sync_scan_prompt">Scan the WizeStream pairing QR code</string>
+    <string name="device_sync_scan_code_summary">Scan the QR code displayed by another NightListen device</string>
+    <string name="device_sync_scan_prompt">Scan the NightListen pairing QR code</string>
     <string name="device_sync_pairing_in_progress">Establishing an encrypted connection…</string>
     <string name="device_sync_pairing_succeeded">Paired securely with %1$s</string>
     <string name="device_sync_pairing_failed">Pairing failed</string>
@@ -597,12 +597,12 @@
     <string name="youtube_restricted_mode_enabled_title">Turn on YouTube\'s \"Restricted Mode\"</string>
     <string name="youtube_restricted_mode_enabled_summary">YouTube provides a \"Restricted Mode\" which hides potentially mature content</string>
     <string name="members_only">Members only</string>
-    <string name="members_only_explanation">WizeStream uses anonymous native playback and cannot verify your YouTube channel membership. Members-only videos cannot be played in WizeStream.</string>
+    <string name="members_only_explanation">NightListen uses anonymous native playback and cannot verify your YouTube channel membership. Members-only videos cannot be played in NightListen.</string>
     <string name="hide_members_only_videos_title">Hide members-only videos</string>
     <string name="hide_members_only_videos_summary">Hide videos that require a paid YouTube channel membership</string>
     <string name="restricted_video">This video is age restricted.\n\nTurn on \"%1$s\" in the settings if you want to see it.</string>
     <string name="restricted_video_no_stream">This video is age-restricted.
-\nDue to new YouTube policies with age-restricted videos, WizeStream cannot access any of its video streams and thus is unable to play it.</string>
+\nDue to new YouTube policies with age-restricted videos, NightListen cannot access any of its video streams and thus is unable to play it.</string>
     <string name="duration_live">Live</string>
     <string name="downloads">Downloads</string>
     <string name="downloads_title">Downloads</string>
@@ -628,10 +628,10 @@
     <string name="just_once">Just Once</string>
     <string name="file">File</string>
     <string name="notifications">Notifications</string>
-    <string name="notification_channel_name">WizeStream notification</string>
-    <string name="notification_channel_description">Notifications for WizeStream\'s player</string>
+    <string name="notification_channel_name">NightListen notification</string>
+    <string name="notification_channel_description">Notifications for NightListen\'s player</string>
     <string name="app_update_notification_channel_name">App update notification</string>
-    <string name="app_update_notification_channel_description">Notifications for new WizeStream versions</string>
+    <string name="app_update_notification_channel_description">Notifications for new NightListen versions</string>
     <string name="hash_channel_name">Video hash notification</string>
     <string name="hash_channel_description">Notifications for video hashing progress</string>
     <string name="streams_notification_channel_name">New streams</string>
@@ -645,18 +645,18 @@
     <string name="import_data_title">Import full backup</string>
     <string name="import_compatible_data_key" translatable="false">import_compatible_data</string>
     <string name="import_compatible_data_title">Import from NewPipe or compatible app</string>
-    <string name="import_compatible_data_summary">Merge subscriptions, watch history, playback positions, and local playlists from a NewPipe-style ZIP backup into the active profile without replacing existing WizeStream data. Compatible settings and PipePipe SponsorBlock settings remain app-wide.</string>
+    <string name="import_compatible_data_summary">Merge subscriptions, watch history, playback positions, and local playlists from a NewPipe-style ZIP backup into the active profile without replacing existing NightListen data. Compatible settings and PipePipe SponsorBlock settings remain app-wide.</string>
     <string name="export_data_title">Export full backup</string>
     <string name="export_compatible_data_key" translatable="false">export_compatible_data</string>
     <string name="export_compatible_data_title">Export for NewPipe</string>
-    <string name="export_compatible_data_summary">Create a NewPipe-compatible ZIP from the active profile containing subscriptions and channel groups, local and bookmarked playlists, watch history, playback positions, and the app-wide search history. WizeStream settings and app-specific data are excluded.</string>
+    <string name="export_compatible_data_summary">Create a NewPipe-compatible ZIP from the active profile containing subscriptions and channel groups, local and bookmarked playlists, watch history, playback positions, and the app-wide search history. NightListen settings and app-specific data are excluded.</string>
     <string name="export_compatible_data_complete_title">NewPipe backup exported</string>
     <string name="export_compatible_data_complete_message">Exported %1$d subscriptions, %8$d channel groups with %9$d memberships, %5$d local playlists with %7$d videos, %6$d bookmarked playlists, %2$d watched items, %10$d searches, and %3$d playback positions. Skipped %4$d records that NewPipe cannot use. Import this ZIP using NewPipe’s backup restore screen.</string>
     <string name="clear_cookie_title">Clear reCAPTCHA cookies</string>
     <string name="recaptcha_cookies_cleared">reCAPTCHA cookies have been cleared</string>
     <string name="import_data_summary">Restore subscriptions, playlists, app settings, SponsorBlock settings, Your Taste, and local data from a ZIP backup.</string>
     <string name="export_data_summary">Create a ZIP backup with subscriptions, playlists, app settings, SponsorBlock settings, Your Taste, and local data.</string>
-    <string name="clear_cookie_summary">Clear cookies that WizeStream stores when you solve a reCAPTCHA</string>
+    <string name="clear_cookie_summary">Clear cookies that NightListen stores when you solve a reCAPTCHA</string>
     <string name="full_backup_includes_title">What full backup includes</string>
     <string name="full_backup_includes_summary">Full backup preserves all local profiles and their subscriptions, playlists, history, app settings, SponsorBlock settings, complete private recommendation models, and other local data.</string>
     <string name="import_full_backup_title">Import full backup?</string>
@@ -668,9 +668,9 @@
     <string name="backup_contents_recommendation_taste">complete recommendation models</string>
     <string name="backup_contents_manifest">backup manifest</string>
     <string name="backup_contents_none">no recognizable backup contents</string>
-    <string name="backup_invalid_or_empty">This ZIP does not contain recognizable WizeStream backup data.</string>
+    <string name="backup_invalid_or_empty">This ZIP does not contain recognizable NightListen backup data.</string>
     <string name="backup_incompatible_title">Backup cannot be restored</string>
-    <string name="backup_incompatible_message">Full restore accepts only backups created by a supported version of WizeStream. This archive may be from another app, an older unverified format, or an incompatible WizeStream version. Nothing on this device was changed.</string>
+    <string name="backup_incompatible_message">Full restore accepts only backups created by a supported version of NightListen. This archive may be from another app, an older unverified format, or an incompatible NightListen version. Nothing on this device was changed.</string>
     <string name="migration_invalid_backup">This backup does not contain compatible NewPipe data or settings.</string>
     <string name="migration_choose_data_title">Choose data to merge</string>
     <string name="migration_subscriptions_option">Subscriptions: %1$d</string>
@@ -683,14 +683,14 @@
     <string name="migration_complete_title">Migration complete</string>
     <string name="migration_complete_message">Merged %1$d history entries, %2$d playback positions, %3$d playlists, %4$d playlist items, %5$d subscriptions, %6$d compatible settings, and %7$d SponsorBlock settings. Skipped %8$d incompatible or existing items.</string>
     <string name="backup_exported_with_file">Backup exported: %s</string>
-    <string name="backup_import_succeeded_restart">Import succeeded. WizeStream will restart to finish loading the backup.</string>
+    <string name="backup_import_succeeded_restart">Import succeeded. NightListen will restart to finish loading the backup.</string>
     <string name="recommendation_taste_transfer_title">Your Taste transfer</string>
     <string name="export_recommendation_taste_key" translatable="false">export_recommendation_taste</string>
     <string name="export_recommendation_taste_title">Export Your Taste</string>
     <string name="export_recommendation_taste_summary">Create a privacy-safe JSON file with only aggregated interests and channel weights for the active profile. Watched videos, local likes, candidate URLs, exclusions, and settings are not included.</string>
     <string name="import_recommendation_taste_key" translatable="false">import_recommendation_taste</string>
     <string name="import_recommendation_taste_title">Import Your Taste</string>
-    <string name="import_recommendation_taste_summary">Merge or replace the active profile’s learned interests and channel weights from a WizeStream taste file.</string>
+    <string name="import_recommendation_taste_summary">Merge or replace the active profile’s learned interests and channel weights from a NightListen taste file.</string>
     <string name="import_recommendation_taste_confirmation">This file contains %1$d interests and %2$d channel weights. Merge adds them to the active profile. Replace discards its existing learned interests and channel weights. Private activity and settings are not imported.</string>
     <string name="recommendation_taste_merge">Merge</string>
     <string name="recommendation_taste_replace">Replace</string>
@@ -758,7 +758,7 @@
     <string name="permission_display_over_apps_message">In order to use the Popup Player, please select %1$s in the following Android settings menu and enable %2$s.</string>
     <string name="permission_display_over_apps_permission_name">“Allow display over other apps”</string>
     <!-- error activity -->
-    <string name="error_report_notification_title">WizeStream encountered an error, tap to report</string>
+    <string name="error_report_notification_title">NightListen encountered an error, tap to report</string>
     <string name="error_report_notification_toast">An error occurred, see the notification</string>
     <string name="sorry_string">Sorry, that should not have happened.</string>
     <string name="error_report_button_text">Report via e-mail</string>
@@ -766,16 +766,16 @@
     <string name="error_report_open_issue_button_text">Report on GitHub</string>
     <string name="crash_recovery_enter_action">Restart in safe mode</string>
     <string name="crash_recovery_enter_title">Start crash recovery?</string>
-    <string name="crash_recovery_enter_message">WizeStream will restart once with safe default settings. Your current settings and saved data will be preserved until you choose what to keep.</string>
+    <string name="crash_recovery_enter_message">NightListen will restart once with safe default settings. Your current settings and saved data will be preserved until you choose what to keep.</string>
     <string name="crash_recovery_start_failed">Could not start crash recovery. Your settings were not changed.</string>
     <string name="crash_recovery_title">Crash recovery</string>
-    <string name="crash_recovery_heading">WizeStream is running with safe settings</string>
-    <string name="crash_recovery_summary">Your original settings are stored temporarily. Subscriptions, playlists, history, downloads, and other saved data have not been removed. You can open WizeStream, create or restore a backup, restore your original settings, or keep the current safe settings.</string>
-    <string name="crash_recovery_open_app">Open WizeStream in safe mode</string>
+    <string name="crash_recovery_heading">NightListen is running with safe settings</string>
+    <string name="crash_recovery_summary">Your original settings are stored temporarily. Subscriptions, playlists, history, downloads, and other saved data have not been removed. You can open NightListen, create or restore a backup, restore your original settings, or keep the current safe settings.</string>
+    <string name="crash_recovery_open_app">Open NightListen in safe mode</string>
     <string name="crash_recovery_backup_restore">Backup or restore data</string>
     <string name="crash_recovery_restore_action">Restore original settings</string>
     <string name="crash_recovery_restore_title">Restore original settings?</string>
-    <string name="crash_recovery_restore_message">WizeStream will restore the settings that were active before crash recovery and restart normally.</string>
+    <string name="crash_recovery_restore_message">NightListen will restore the settings that were active before crash recovery and restart normally.</string>
     <string name="crash_recovery_keep_action">Keep current safe settings</string>
     <string name="crash_recovery_keep_title">Keep current settings?</string>
     <string name="crash_recovery_keep_message">Your original settings snapshot will be discarded. Saved data such as subscriptions, playlists, history, and downloads will not be removed.</string>
@@ -862,7 +862,7 @@
     <string name="msg_name">Filename</string>
     <string name="msg_threads">Threads</string>
     <string name="msg_error">Error</string>
-    <string name="msg_running">WizeStream Downloading</string>
+    <string name="msg_running">NightListen Downloading</string>
     <string name="msg_running_detail">Tap for details</string>
     <string name="msg_calculating_hash">Calculating hash</string>
     <string name="msg_wait">Please wait…</string>
@@ -888,26 +888,26 @@
     <string name="charset_letters_and_digits">Letters and digits</string>
     <string name="charset_most_special_characters">Most special characters</string>
     <!-- About -->
-    <string name="title_activity_about">About WizeStream</string>
+    <string name="title_activity_about">About NightListen</string>
     <string name="title_licenses">Third-party Licenses</string>
     <string name="copyright">© %1$s by %2$s under %3$s</string>
     <string name="tab_about">About \u0026 FAQ</string>
     <string name="tab_licenses">Licenses</string>
     <string name="app_description">Libre lightweight streaming on Android.</string>
-    <string name="contribution_title">Contribute to WizeStream</string>
-    <string name="contribution_encouragement">Report issues, review code, or contribute to the WizeStream fork on GitHub.</string>
+    <string name="contribution_title">Contribute to NightListen</string>
+    <string name="contribution_encouragement">Report issues, review code, or contribute to the NightListen fork on GitHub.</string>
     <string name="view_on_github">View on GitHub</string>
-    <string name="github_star_prompt_title">Enjoying WizeStream?</string>
-    <string name="github_star_prompt_message">If WizeStream is useful to you, consider giving the project a star on GitHub. It helps others discover the project. WizeStream does not sign you in or track whether you star it.</string>
+    <string name="github_star_prompt_title">Enjoying NightListen?</string>
+    <string name="github_star_prompt_message">If NightListen is useful to you, consider giving the project a star on GitHub. It helps others discover the project. NightListen does not sign you in or track whether you star it.</string>
     <string name="github_star_prompt_action">Star on GitHub</string>
     <string name="github_star_prompt_never">Don’t ask again</string>
     <string name="website_title">Website</string>
-    <string name="website_encouragement">Visit the WizeStream Website for more info and news.</string>
-    <string name="privacy_policy_title">WizeStream\'s Privacy Policy</string>
-    <string name="privacy_policy_encouragement">The WizeStream project takes your privacy very seriously. Therefore, the app does not collect any data without your consent.\nWizeStream\'s privacy policy explains in detail what data is sent and stored when you send a crash report.</string>
+    <string name="website_encouragement">Visit the NightListen Website for more info and news.</string>
+    <string name="privacy_policy_title">NightListen\'s Privacy Policy</string>
+    <string name="privacy_policy_encouragement">The NightListen project takes your privacy very seriously. Therefore, the app does not collect any data without your consent.\nNightListen\'s privacy policy explains in detail what data is sent and stored when you send a crash report.</string>
     <string name="read_privacy_policy">Read privacy policy</string>
-    <string name="app_license_title">WizeStream\'s License</string>
-    <string name="app_license">WizeStream is copyleft libre software: You can use, study, share, and improve it at will. Specifically you can redistribute and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, either version 3 of the License, or (at your option) any later version.</string>
+    <string name="app_license_title">NightListen\'s License</string>
+    <string name="app_license">NightListen is copyleft libre software: You can use, study, share, and improve it at will. Specifically you can redistribute and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, either version 3 of the License, or (at your option) any later version.</string>
     <string name="read_full_license">Read license</string>
     <string name="faq_title">Frequently asked questions</string>
     <string name="faq_description">If you are having trouble using the app, be sure to check out these answers to common questions!</string>
@@ -1111,7 +1111,7 @@
     <string name="percent">Percent</string>
     <string name="semitone">Semitone</string>
     <!-- GDPR dialog -->
-    <string name="start_accept_privacy_policy">In order to comply with the European General Data Protection Regulation (GDPR), we hereby draw your attention to WizeStream\'s privacy policy. Please read it carefully.
+    <string name="start_accept_privacy_policy">In order to comply with the European General Data Protection Regulation (GDPR), we hereby draw your attention to NightListen\'s privacy policy. Please read it carefully.
 \nYou must accept it to send us the bug report.</string>
     <string name="accept">Accept</string>
     <string name="decline">Decline</string>
@@ -1155,8 +1155,8 @@
     <string name="updates_setting_description">Check for updates in the background when the app opens</string>
     <string name="check_for_updates">Check for updates</string>
     <string name="manual_update_title">Check for Updates</string>
-    <string name="manual_update_description">Check GitHub Releases for a new WizeStream version</string>
-    <string name="auto_update_check_description">WizeStream can automatically check GitHub Releases for new versions from time to time and notify you once they are available.\nDo you want to enable this?</string>
+    <string name="manual_update_description">Check GitHub Releases for a new NightListen version</string>
+    <string name="auto_update_check_description">NightListen can automatically check GitHub Releases for new versions from time to time and notify you once they are available.\nDo you want to enable this?</string>
 
     <!-- Minimize to exit action -->
     <string name="minimize_on_exit_title">Minimize on app switch</string>
@@ -1198,8 +1198,8 @@
     <string name="low_quality_smaller">Low quality (smaller)</string>
     <string name="dont_show">Don\'t show</string>
     <!-- App update notification -->
-    <string name="app_update_unavailable_toast">WizeStream is up to date</string>
-    <string name="app_update_available_notification_title">WizeStream update is available!</string>
+    <string name="app_update_unavailable_toast">NightListen is up to date</string>
+    <string name="app_update_available_notification_title">NightListen update is available!</string>
     <string name="app_update_available_notification_text">Tap to view %s</string>
     <string name="missions_header_finished">Finished</string>
     <string name="missions_header_pending">Pending</string>
@@ -1232,22 +1232,22 @@
     <string name="changelog_description">Show recent release notes from GitHub Releases</string>
     <string name="app_update_check_failed">Could not check for updates</string>
     <string name="app_update_available_dialog_title">Update available</string>
-    <string name="app_update_available_dialog_message">WizeStream %1$s is available. Installed version: %2$s.</string>
-    <string name="app_update_available_notification_text_material">WizeStream %1$s is available. Installed version: %2$s.</string>
+    <string name="app_update_available_dialog_message">NightListen %1$s is available. Installed version: %2$s.</string>
+    <string name="app_update_available_notification_text_material">NightListen %1$s is available. Installed version: %2$s.</string>
     <string name="app_update_open_release">Open release</string>
     <string name="app_update_later">Later</string>
-    <string name="app_update_latest_release_dialog_message">Latest WizeStream release: %1$s. Installed version: %2$s.</string>
+    <string name="app_update_latest_release_dialog_message">Latest NightListen release: %1$s. Installed version: %2$s.</string>
     <string name="app_update_download_apk">Download APK</string>
     <string name="app_update_download_progress_title">Downloading update</string>
     <string name="app_update_download_progress_message">Downloading… %1$d%%</string>
     <string name="app_update_download_progress_unknown">Downloading…</string>
     <string name="app_update_download_failed">Could not download update</string>
     <string name="app_update_download_complete_title">Update downloaded</string>
-    <string name="app_update_download_complete_message">WizeStream %1$s is ready to install.</string>
+    <string name="app_update_download_complete_message">NightListen %1$s is ready to install.</string>
     <string name="app_update_download_complete_message_generic">This update is ready to install.</string>
     <string name="app_update_install_now">Install now</string>
     <string name="app_update_install_permission_title">Allow update install</string>
-    <string name="app_update_install_permission_message">Android needs permission before WizeStream can open the package installer. Enable the permission and return to WizeStream; installation will resume automatically.</string>
+    <string name="app_update_install_permission_message">Android needs permission before NightListen can open the package installer. Enable the permission and return to NightListen; installation will resume automatically.</string>
     <string name="app_update_open_install_settings">Open settings</string>
     <string name="app_update_install_permission_unavailable">Android could not open the install permission settings.</string>
     <string name="app_update_missing_checksum">Direct download is unavailable because this release does not provide a valid SHA-256 checksum.</string>
@@ -1290,7 +1290,7 @@
     <string name="error_http_unsupported_range">The server does not accept multi-threaded downloads, retry with @string/msg_threads = 1</string>
     <string name="error_http_not_found">Not found</string>
     <string name="error_postprocessing_failed">Post-processing failed</string>
-    <string name="error_postprocessing_stopped">WizeStream was closed while working on the file</string>
+    <string name="error_postprocessing_stopped">NightListen was closed while working on the file</string>
     <string name="error_insufficient_storage">Not enough free space on device</string>
     <string name="error_insufficient_storage_left">No space left on device</string>
     <string name="error_progress_lost">Progress lost, because the file was deleted</string>
@@ -1392,7 +1392,7 @@
     <string name="feed_update_threshold_option_always_update">Always update</string>
     <string name="feed_load_error">Error loading feed</string>
     <string name="feed_load_error_account_info">Could not load feed for \'%s\'.</string>
-    <string name="feed_load_error_terminated">The author\'s account has been terminated.\nWizeStream will not be able to load this feed in the future.\nDo you want to unsubscribe from this channel?</string>
+    <string name="feed_load_error_terminated">The author\'s account has been terminated.\nNightListen will not be able to load this feed in the future.\nDo you want to unsubscribe from this channel?</string>
     <string name="feed_load_error_fast_unknown">The fast feed mode does not provide more info on this.</string>
     <string name="feed_use_dedicated_fetch_method_title">Fetch from dedicated feed when available</string>
     <string name="feed_use_dedicated_fetch_method_summary">Available in some services, it is usually much faster but may return a limited amount of items and often incomplete information (e.g. no duration, item type, no live status)</string>
@@ -1400,7 +1400,7 @@
     <string name="feed_use_dedicated_fetch_method_disable_button">Disable fast mode</string>
     <string name="feed_use_dedicated_fetch_method_help_text">Do you think feed loading is too slow\? If so, try enabling fast loading (you can change it in settings or by pressing the button below).
 \n
-\nWizeStream offers two feed loading strategies:
+\nNightListen offers two feed loading strategies:
 \n• Fetching the whole subscription channel, which is slow but complete.
 \n• Using a dedicated service endpoint, which is fast but usually not complete.
 \n
@@ -1413,7 +1413,7 @@
     <string name="feed_show_hide_streams">Show/Hide streams</string>
     <string name="feed_fetch_channel_tabs">Fetch channel tabs</string>
     <string name="feed_fetch_channel_tabs_summary">Tabs to fetch when updating the feed. This option has no effect if a channel is updated using fast mode.</string>
-    <string name="content_not_supported">This content is not yet supported by WizeStream.\n\nIt will hopefully be supported in a future version.</string>
+    <string name="content_not_supported">This content is not yet supported by NightListen.\n\nIt will hopefully be supported in a future version.</string>
     <string name="detail_sub_channel_thumbnail_view_description">Channel\'s avatar thumbnail</string>
     <string name="channel_created_by">Created by %s</string>
     <string name="video_detail_by">By %s</string>
@@ -1429,13 +1429,13 @@
     <string name="no_appropriate_file_manager_message_android_10">No appropriate file manager was found for this action.
 \nPlease install a Storage Access Framework compatible file manager</string>
     <string name="georestricted_content">This content is not available in your country.</string>
-    <string name="soundcloud_go_plus_content">This is a SoundCloud Go+ track, at least in your country, so it cannot be streamed or downloaded by WizeStream.</string>
-    <string name="private_content">This content is private, so it cannot be streamed or downloaded by WizeStream.</string>
+    <string name="soundcloud_go_plus_content">This is a SoundCloud Go+ track, at least in your country, so it cannot be streamed or downloaded by NightListen.</string>
+    <string name="private_content">This content is private, so it cannot be streamed or downloaded by NightListen.</string>
     <string name="youtube_music">YouTube Music</string>
-    <string name="youtube_music_premium_content">This video is available only to YouTube Music Premium members, so it cannot be streamed or downloaded by WizeStream.</string>
+    <string name="youtube_music_premium_content">This video is available only to YouTube Music Premium members, so it cannot be streamed or downloaded by NightListen.</string>
     <string name="account_terminated">Account terminated</string>
     <string name="account_terminated_service_provides_reason">Account terminated\n\n%1$s provides this reason: %2$s</string>
-    <string name="paid_content">This content is only available to users who have paid, so it cannot be streamed or downloaded by WizeStream.</string>
+    <string name="paid_content">This content is only available to users who have paid, so it cannot be streamed or downloaded by NightListen.</string>
     <string name="featured">Featured</string>
     <string name="radio">Radio</string>
     <string name="auto_device_theme_title">Automatic (device theme)</string>
@@ -1575,7 +1575,7 @@
     <string name="migration_info_6_7_title">SoundCloud Top 50 page removed</string>
     <string name="migration_info_6_7_message">SoundCloud has discontinued the original Top 50 charts. The corresponding tab has been removed from your main page.</string>
     <string name="migration_info_7_8_title">YouTube combined trending removed</string>
-    <string name="migration_info_7_8_message">YouTube has discontinued the combined trending page as of 21st July 2025. WizeStream replaced the default trending page with the trending livestreams.\n\nYou can also select different trending pages in \"Settings > Content > Content of main page\".</string>
+    <string name="migration_info_7_8_message">YouTube has discontinued the combined trending page as of 21st July 2025. NightListen replaced the default trending page with the trending livestreams.\n\nYou can also select different trending pages in \"Settings > Content > Content of main page\".</string>
     <string name="trending_gaming">Gaming trends</string>
     <string name="trending_podcasts">Trending podcasts</string>
     <string name="trending_movies">Trending movies and shows</string>
@@ -1588,8 +1588,8 @@
     <string name="sign_in_confirm_not_bot_error">%1$s refused to provide data, asking for a login to confirm the requester is not a bot.\n\nYour IP might have been temporarily banned by %1$s, you can wait some time or switch to a different IP (for example by turning on/off a VPN, or by switching from WiFi to mobile data).\n\nPlease see <a href="%2$s">this FAQ entry</a> for more information.</string>
     <string name="service_temporary_block">%1$s temporarily blocked requests from this network. Wait and try again, or switch to another network.</string>
     <string name="unsupported_content_in_country">This content is not available for the currently selected content country.\n\nChange your selection from \"Settings > Content > Default content country\".</string>
-    <string name="api23_requirement_dialog_title">WizeStream is dropping support for Android 5</string>
-    <string name="api23_requirement_dialog_message">Unfortunately WizeStream depends on a few libraries that dropped support for Android 5.0 and 5.1. The next WizeStream release will therefore only work on devices with Android 6 or higher, sadly. Read more in the blogpost.</string>
+    <string name="api23_requirement_dialog_title">NightListen is dropping support for Android 5</string>
+    <string name="api23_requirement_dialog_message">Unfortunately NightListen depends on a few libraries that dropped support for Android 5.0 and 5.1. The next NightListen release will therefore only work on devices with Android 6 or higher, sadly. Read more in the blogpost.</string>
     <string name="api23_requirement_dialog_blogpost">Blogpost</string>
     <string name="swipe_seek_title">Swipe seek</string>
     <string name="swipe_seek_summary">Swipe left or right on the video to seek</string>
@@ -1742,7 +1742,7 @@
     <string name="local_media">Local media</string>
     <string name="local_media_browse_all_songs">Browse all songs</string>
     <string name="local_media_on_device">On this device</string>
-    <string name="local_media_permission_description">Allow WizeStream to find music and videos stored on this device. Access is requested only when you open Local media.</string>
+    <string name="local_media_permission_description">Allow NightListen to find music and videos stored on this device. Access is requested only when you open Local media.</string>
     <string name="local_media_grant_access">Allow media access</string>
     <string name="local_media_empty">No matching music or videos were found on this device.</string>
     <string name="local_media_search_hint">Search title, artist, album, or folder</string>
@@ -1918,7 +1918,7 @@
     <string name="blocked_content_clear_all">Clear entire list</string>
     <string name="blocked_keywords_edit">Add or edit keywords</string>
     <string name="independent_player_volume_title">Independent player volume</string>
-    <string name="independent_player_volume_summary">Volume gestures adjust WizeStream independently of device volume, allowing quieter playback on earbuds</string>
+    <string name="independent_player_volume_summary">Volume gestures adjust NightListen independently of device volume, allowing quieter playback on earbuds</string>
     <string name="orientation_default">Use default</string>
     <string name="portrait_video_layout">Portrait layout</string>
     <string name="landscape_video_layout">Landscape layout</string>
@@ -2042,7 +2042,7 @@ Use the button below to add For you to Home. Long-press a recommendation to excl
     <string name="selective_settings_done">Settings updated: %1$d</string>
     <string name="selective_settings_exported">Settings exported: %1$d</string>
     <string name="selective_settings_failed">Could not process the selected settings file</string>
-    <string name="service_authentication_required_advice">%1$s requires an authentication or verification step before providing this content. WizeStream does not sign in to the service. Playback or downloading may be unavailable. Try again later, or open the content in the official service if you have access.</string>
+    <string name="service_authentication_required_advice">%1$s requires an authentication or verification step before providing this content. NightListen does not sign in to the service. Playback or downloading may be unavailable. Try again later, or open the content in the official service if you have access.</string>
     <string name="service_rate_limited_advice">%1$s is limiting requests (HTTP 429). Wait before trying again; repeated attempts may prolong the block.</string>
     <string name="service_access_denied_advice">%1$s refused this request (HTTP 403). The media URL may have expired, or access may be temporarily restricted. Try again later or open it in your browser.</string>
     <string name="comment_view_images">View comment images (%1$d)</string>
@@ -2051,11 +2051,11 @@ Use the button below to add For you to Home. Long-press a recommendation to excl
     <string name="comment_image_previous">Previous image</string>
     <string name="comment_image_next">Next image</string>
     <string name="device_sync_remote_playback_key">device_sync_remote_playback_enabled</string>
-    <string name="device_cast_title">Play on WizeStream device</string>
-    <string name="device_cast_choose">Choose a paired WizeStream device</string>
+    <string name="device_cast_title">Play on NightListen device</string>
+    <string name="device_cast_choose">Choose a paired NightListen device</string>
     <string name="device_cast_receiver_title">Allow remote playback control</string>
-    <string name="device_cast_receiver_summary">Let trusted paired WizeStream devices start and control playback here. Off by default; keeps a foreground listener active while enabled.</string>
-    <string name="device_cast_no_peers">Pair another WizeStream device in Settings → Device Sync first</string>
+    <string name="device_cast_receiver_summary">Let trusted paired NightListen devices start and control playback here. Off by default; keeps a foreground listener active while enabled.</string>
+    <string name="device_cast_no_peers">Pair another NightListen device in Settings → Device Sync first</string>
     <string name="device_cast_no_video">Choose a supported service video to play on the paired device</string>
     <string name="device_cast_commands">Control %1$s</string>
     <string name="device_cast_send">Play current video on device</string>
