@@ -6,7 +6,9 @@
 
     <color name="wizestream_brand_red">#C32025</color>
     <color name="wizestream_brand_container">#F9DEDC</color>
-    <color name="ic_launcher_background">@color/wizestream_brand_red</color>
+    <color name="nightlisten_midnight">#0B1020</color>
+    <color name="nightlisten_gold">#D8B56D</color>
+    <color name="ic_launcher_background">@color/nightlisten_midnight</color>
 
     <color name="placeholder_background">#999999</color>
     <color name="placeholder_foreground">#6C6C6C</color>
