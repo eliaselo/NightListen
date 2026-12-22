@@ -1,5 +1,5 @@
 <resources>
-    <color name="midnight">#0B1020</color>
+    <color name="midnight">#0B111B</color>
     <style name="Theme.NightListen" parent="android:Theme.Material.NoActionBar">
         <item name="android:windowBackground">@color/midnight</item>
     </style>

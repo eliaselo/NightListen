@@ -1,21 +1,34 @@
 package com.elajazz.nightlisten
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.FilledIconButton
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -28,7 +41,20 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.media3.common.C
 import androidx.media3.common.Player
@@ -86,59 +112,192 @@ fun PlayerScreen(
 
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Column(
-            Modifier.safeDrawingPadding().verticalScroll(rememberScrollState()).padding(24.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
+            Modifier
+                .safeDrawingPadding()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 18.dp)
+                .padding(bottom = 18.dp)
         ) {
-            Text(
-                "NightListen",
-                style = MaterialTheme.typography.headlineMedium,
-                color = MaterialTheme.colorScheme.primary
-            )
-            Spacer(Modifier.height(24.dp))
-            OutlinedTextField(
-                value = link,
-                onValueChange = onLinkChange,
-                modifier = Modifier.fillMaxWidth(),
-                label = { Text("YouTube link") },
-                singleLine = true
-            )
-            Spacer(Modifier.height(12.dp))
-            Button(onOpen, Modifier.fillMaxWidth(), enabled = link.isNotBlank() && !loading) {
-                Text("Listen")
-            }
-            Spacer(Modifier.height(48.dp))
-
-            if (loading || now.buffering) {
-                CircularProgressIndicator()
+            Header()
+            Spacer(Modifier.height(16.dp))
+            Column(
+                Modifier
+                    .fillMaxWidth()
+                    .background(Night.Card, CardShape)
+                    .border(1.dp, Night.CardEdge, CardShape)
+                    .padding(17.dp)
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(painterResource(R.drawable.ic_note), null, Modifier.size(15.dp), Night.Gold)
+                    Spacer(Modifier.width(7.dp))
+                    Text(
+                        "YouTube sound",
+                        color = Night.Gold,
+                        fontWeight = FontWeight.SemiBold,
+                        style = MaterialTheme.typography.labelMedium
+                    )
+                }
+                Text("Your listening space", style = MaterialTheme.typography.headlineMedium)
                 Spacer(Modifier.height(16.dp))
-            }
-            val problem = message ?: "Playback stopped. Press Play to try again.".takeIf { now.error }
-            if (problem != null) {
-                Text(problem, color = MaterialTheme.colorScheme.error, textAlign = TextAlign.Center)
-                Spacer(Modifier.height(16.dp))
-            }
+                LinkEntry(link, onLinkChange, loading, onOpen)
 
-            if (player == null || now.title.isEmpty()) {
+                val problem = message
+                    ?: "Playback stopped. Press Play to try again.".takeIf { now.error }
+                val hint = when {
+                    problem != null -> problem
+                    loading -> "Finding the sound…"
+                    now.buffering -> "Loading…"
+                    now.title.isEmpty() ->
+                        "Paste a link, or press Share in YouTube and choose NightListen."
+                    else -> null
+                }
+                if (hint != null) {
+                    Spacer(Modifier.height(10.dp))
+                    Text(
+                        hint,
+                        Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                        color = if (problem != null) Night.Error else Night.Muted,
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                }
+
+                if (player != null && now.title.isNotEmpty()) {
+                    FadingLine()
+                    Controls(player, now)
+                }
+            }
+            Row(
+                Modifier.fillMaxWidth().padding(vertical = 18.dp),
+                Arrangement.SpaceBetween,
+                Alignment.CenterVertically
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(painterResource(R.drawable.ic_moon), null, Modifier.size(16.dp), Night.Gold)
+                    Spacer(Modifier.width(6.dp))
+                    Text("NightListen", color = Night.Gold, style = MaterialTheme.typography.labelMedium)
+                }
                 Text(
-                    "Paste a link, or press Share in YouTube and choose NightListen.",
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    textAlign = TextAlign.Center
+                    "Made for quieter evenings.",
+                    color = Night.Muted,
+                    style = MaterialTheme.typography.labelMedium
                 )
-            } else {
-                Controls(player, now)
             }
         }
     }
 }
 
+private val CardShape = RoundedCornerShape(24.dp)
+
+@Composable
+private fun Header() {
+    Row(Modifier.heightIn(min = 76.dp), verticalAlignment = Alignment.CenterVertically) {
+        Box(
+            Modifier.size(38.dp).background(Night.Tile, RoundedCornerShape(13.dp)),
+            Alignment.Center
+        ) {
+            Icon(painterResource(R.drawable.ic_moon), null, Modifier.size(19.dp), Night.Gold)
+        }
+        Spacer(Modifier.width(11.dp))
+        Column {
+            Text("NightListen", style = MaterialTheme.typography.titleMedium)
+            Text(
+                "A quieter place to listen",
+                color = Night.Muted,
+                style = MaterialTheme.typography.labelMedium
+            )
+        }
+    }
+    HorizontalDivider(color = Night.Line)
+}
+
+@Composable
+private fun LinkEntry(
+    link: String,
+    onLinkChange: (String) -> Unit,
+    loading: Boolean,
+    onOpen: () -> Unit
+) {
+    val canOpen = link.isNotBlank() && !loading
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        OutlinedTextField(
+            value = link,
+            onValueChange = onLinkChange,
+            modifier = Modifier.weight(1f).semantics { contentDescription = "YouTube link" },
+            placeholder = { Text("Paste a YouTube link", maxLines = 1) },
+            singleLine = true,
+            shape = RoundedCornerShape(10.dp),
+            keyboardOptions = KeyboardOptions(
+                keyboardType = KeyboardType.Uri,
+                imeAction = ImeAction.Go
+            ),
+            keyboardActions = KeyboardActions(onGo = { if (canOpen) onOpen() }),
+            colors = OutlinedTextFieldDefaults.colors(
+                focusedContainerColor = Night.Input,
+                unfocusedContainerColor = Night.Input
+            )
+        )
+        Button(
+            onOpen,
+            Modifier.height(56.dp),
+            enabled = canOpen,
+            shape = RoundedCornerShape(10.dp),
+            contentPadding = PaddingValues(horizontal = 18.dp)
+        ) {
+            Text("Listen")
+        }
+    }
+}
+
+@Composable
+private fun FadingLine() = Box(
+    Modifier
+        .padding(vertical = 17.dp)
+        .fillMaxWidth()
+        .height(1.dp)
+        .background(
+            Brush.horizontalGradient(
+                0f to Color.Transparent,
+                0.12f to Night.Divider,
+                0.88f to Night.Divider,
+                1f to Color.Transparent
+            )
+        )
+)
+
 @Composable
 private fun Controls(player: Player, now: NowPlaying) {
-    Text(now.title, style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center)
-    Text(now.artist, color = MaterialTheme.colorScheme.onSurfaceVariant)
-    Spacer(Modifier.height(24.dp))
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        val shape = RoundedCornerShape(15.dp)
+        Box(
+            Modifier.size(58.dp).background(Night.Artwork, shape).border(1.dp, Night.TileEdge, shape),
+            Alignment.Center
+        ) {
+            Icon(painterResource(R.drawable.ic_moon_thin), null, Modifier.size(32.dp), Night.Gold)
+        }
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            Text(
+                now.title,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                style = MaterialTheme.typography.titleLarge
+            )
+            Text(
+                now.artist,
+                color = Night.Muted,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                style = MaterialTheme.typography.bodyMedium
+            )
+        }
+    }
     if (now.duration > 0) {
         var dragged by remember { mutableStateOf<Float?>(null) }
         val shown = dragged ?: now.position.toFloat().coerceAtMost(now.duration.toFloat())
+        Spacer(Modifier.height(10.dp))
         Slider(
             value = shown,
             onValueChange = { dragged = it },
@@ -146,23 +305,56 @@ private fun Controls(player: Player, now: NowPlaying) {
                 dragged?.let { player.seekTo(it.toLong()) }
                 dragged = null
             },
+            modifier = Modifier.semantics { contentDescription = "Position" },
             valueRange = 0f..now.duration.toFloat()
         )
         Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) {
-            Text(clock(shown.toLong()))
-            Text(clock(now.duration))
+            Time(shown.toLong())
+            Time(now.duration)
         }
-        Spacer(Modifier.height(16.dp))
     }
+    Spacer(Modifier.height(14.dp))
     Row(
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        verticalAlignment = Alignment.CenterVertically
+        Modifier.fillMaxWidth(),
+        Arrangement.spacedBy(26.dp, Alignment.CenterHorizontally),
+        Alignment.CenterVertically
     ) {
-        FilledTonalButton(onClick = { player.seekBack() }) { Text("−15 s") }
-        Button(onClick = { if (now.wantsToPlay) player.pause() else player.resume() }) {
-            Text(if (now.wantsToPlay) "Pause" else "Play")
+        Skip(R.drawable.ic_back, "Back 15 seconds") { player.seekBack() }
+        FilledIconButton(
+            onClick = { if (now.wantsToPlay) player.pause() else player.resume() },
+            modifier = Modifier.size(60.dp)
+        ) {
+            Icon(
+                painterResource(if (now.wantsToPlay) R.drawable.ic_pause else R.drawable.ic_play),
+                if (now.wantsToPlay) "Pause" else "Play",
+                Modifier.size(24.dp)
+            )
         }
-        FilledTonalButton(onClick = { player.seekForward() }) { Text("+15 s") }
+        Skip(R.drawable.ic_forward, "Forward 15 seconds") { player.seekForward() }
+    }
+}
+
+@Composable
+private fun Time(milliseconds: Long) = Text(
+    clock(milliseconds),
+    color = Night.Muted,
+    fontFamily = FontFamily.Monospace,
+    style = MaterialTheme.typography.labelMedium
+)
+
+@Composable
+private fun Skip(icon: Int, label: String, onClick: () -> Unit) {
+    Column(
+        Modifier
+            .size(60.dp)
+            .clip(RoundedCornerShape(12.dp))
+            .clickable(role = Role.Button, onClick = onClick)
+            .semantics { contentDescription = label },
+        Arrangement.Center,
+        Alignment.CenterHorizontally
+    ) {
+        Icon(painterResource(icon), null, Modifier.size(24.dp), Night.Icon)
+        Text("15 s", color = Night.Icon, style = MaterialTheme.typography.labelMedium)
     }
 }
 
