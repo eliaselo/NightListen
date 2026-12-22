@@ -30,6 +30,16 @@ internal object Night {
     val Icon = Color(0xFFC5CED8)
     val Muted = Color(0xFF9BA8B8)
     val Error = Color(0xFFE29A91)
+    val Blue = Color(0xFF8FB3D4)
+    val Lit = Color(0xFF2C281E)
+    val LitEdge = Color(0xFF6D5A35)
+    val Chip = Color(0xFF1A2737)
+    val Mini = Color(0xFF1A2738)
+    val MiniEdge = Color(0xFF3F4F66)
+    val Sheet = Color(0xFF162232)
+    val Panel = Color(0xFF0D1521)
+    val Ink = Color(0xFF17202C)
+    val Link = Color(0xFF6B4E10)
     val Card = Brush.linearGradient(
         0f to Color(0xFF1B293A),
         0.52f to Color(0xFF121D2B),
@@ -55,11 +65,15 @@ private val Sans = FontFamily(
 
 private val Type = Typography().run {
     copy(
-        headlineMedium = headlineMedium.copy(fontFamily = Night.Serif, fontSize = 27.sp, lineHeight = 31.sp),
+        headlineMedium = headlineMedium.copy(fontFamily = Night.Serif, fontSize = 25.sp, lineHeight = 30.sp),
         titleLarge = titleLarge.copy(fontFamily = Night.Serif, fontSize = 21.sp, lineHeight = 25.sp),
+        titleSmall = titleSmall.copy(
+            fontFamily = Night.Serif, fontSize = 19.sp, fontWeight = FontWeight.Normal, lineHeight = 23.sp
+        ),
         titleMedium = titleMedium.copy(fontFamily = Sans, fontSize = 17.sp, fontWeight = FontWeight.Bold),
         bodyLarge = bodyLarge.copy(fontFamily = Sans, fontSize = 15.sp),
         bodyMedium = bodyMedium.copy(fontFamily = Sans),
+        labelSmall = labelSmall.copy(fontFamily = Sans, fontSize = 13.sp, letterSpacing = 0.sp),
         labelLarge = labelLarge.copy(fontFamily = Sans, fontSize = 15.sp, fontWeight = FontWeight.SemiBold),
         labelMedium = labelMedium.copy(fontFamily = Sans, fontSize = 13.sp)
     )

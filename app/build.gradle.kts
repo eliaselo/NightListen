@@ -6,6 +6,7 @@ plugins {
 android {
     namespace = "com.elajazz.nightlisten"
     buildToolsVersion = "36.1.0"
+    ndkVersion = "28.2.13676358"
     compileSdk {
         version = release(37) { minorApiLevel = 0 }
     }
@@ -13,15 +14,25 @@ android {
         applicationId = "com.elajazz.nightlisten"
         minSdk = 26
         targetSdk = 36
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = 2
+        versionName = "0.2.0"
+        ndk { abiFilters += setOf("arm64-v8a", "armeabi-v7a", "x86_64") }
     }
     buildTypes {
         debug {
             applicationIdSuffix = ".debug"
+            // This is the APK people try. Debuggable apps are slow on simple phones.
+            isDebuggable = false
         }
     }
     buildFeatures { compose = true }
+    testOptions { unitTests.isReturnDefaultValues = true }
+    externalNativeBuild {
+        cmake {
+            path = file("src/main/cpp/CMakeLists.txt")
+            version = "3.31.6"
+        }
+    }
     compileOptions {
         // The YouTube library needs newer Java features than older phones have.
         isCoreLibraryDesugaringEnabled = true
@@ -55,4 +66,5 @@ dependencies {
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-guava:1.11.0")
 
     testImplementation("junit:junit:4.13.2")
+    testImplementation("org.json:json:20250517") // Android's own is empty in tests
 }

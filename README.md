@@ -1,26 +1,37 @@
 # NightListen
 
-A small Android app that plays the sound of a YouTube video and keeps playing when the phone is
-locked. Paste a link, or press Share in YouTube and choose NightListen.
+A small Android app with two tabs. Everything keeps playing when the phone is locked.
 
-- `PlaybackService.kt`: background playing and lock-screen controls
-- `AudioFinder.kt`, `YouTubeData.kt`: getting the sound from YouTube
-- `PlayerScreen.kt`, `Theme.kt`: the screen, its colours and fonts
+- **Music** plays the songs on the phone, and songs added from Google Drive or a memory card. A to B
+  repeat with saved sections, pitch and speed for each song, equalizer, queue, playlists,
+  favourites, sleep timer. Long recordings carry on where they stopped.
+- **Video** plays YouTube links. With the phone locked only the sound is loaded.
+
+## The code
+
+- `PlaybackService.kt`: background playing, lock-screen controls, A to B, sleep timer
+- `Sound.kt`, `cpp/`: pitch and speed (Rubber Band), equalizer and limiter
+- `Library.kt`, `Store.kt`: finding songs, and what the app remembers
+- `VideoFinder.kt`, `YouTubeData.kt`: getting picture and sound from YouTube
+- `Remote.kt`: everything the screen can ask the player
+- `NightScreen.kt`, `MusicPage.kt`, `VideoPage.kt`, `Sheets.kt`, `Parts.kt`, `Theme.kt`: the screen
 
 When YouTube changes and videos stop playing, first update `NewPipeExtractor` in
 `app/build.gradle.kts` to its [newest version](https://github.com/TeamNewPipe/NewPipeExtractor/releases).
 
 ## Build
 
-`./gradlew assembleDebug` with JDK 21 and the Android SDK.
+`./gradlew assembleDebug` with JDK 21, the Android SDK, its NDK 28.2.13676358 and CMake 3.31.6.
 
 ## Licence and credits
 
 GPL-3.0, see [LICENSE](LICENSE). The way sound is requested from YouTube is based on
 [WizeStream](https://github.com/wizdom13/WizeStream) and [NewPipe](https://github.com/TeamNewPipe/NewPipe).
 YouTube links are read by [NewPipeExtractor](https://github.com/TeamNewPipe/NewPipeExtractor), and
-playback uses [AndroidX Media3](https://github.com/androidx/media). NightListen is not connected
-with any of these projects or with YouTube.
+playback uses [AndroidX Media3](https://github.com/androidx/media). Pitch and speed are changed by
+[Rubber Band Library](https://breakfastquay.com/rubberband/) 4.0.0 by Particular Programs Ltd (GPL,
+unchanged, in `app/src/main/cpp/rubberband`). NightListen is not connected with any of these
+projects or with YouTube.
 
 The fonts are DM Sans and Instrument Serif (SIL Open Font License), and most icons come from
 [Lucide](https://lucide.dev) (ISC). Their licences are in [licences](licences).

@@ -1,0 +1,341 @@
+package com.elajazz.nightlisten
+
+import android.os.SystemClock
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.Slider
+import androidx.compose.material3.Text
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import kotlin.math.roundToInt
+
+/** The panels that slide up from the bottom. */
+sealed interface Sheet {
+    data class PitchChoice(val song: Song) : Sheet
+    data class SongSpeed(val song: Song) : Sheet
+    data class VideoSpeed(val video: Video) : Sheet
+    data object Equalizer : Sheet
+    data object SleepTimer : Sheet
+    data object SongQueue : Sheet
+
+    /** [playlist] is the one the song was shown in. */
+    data class SongMenu(val song: Song, val playlist: String?) : Sheet
+    data class AddToPlaylist(val song: Song) : Sheet
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun SheetHost(sheet: Sheet?, remote: Remote, open: (Sheet?) -> Unit, removeSong: (Song) -> Unit) {
+    if (sheet == null) return
+    val close = { open(null) }
+    ModalBottomSheet(
+        onDismissRequest = close,
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        containerColor = Night.Sheet,
+        contentColor = Night.Ivory,
+        dragHandle = null
+    ) {
+        Column(Modifier.imePadding().padding(16.dp, 14.dp, 16.dp, 20.dp)) {
+            when (sheet) {
+                is Sheet.PitchChoice -> {
+                    Title("Pitch", close)
+                    Choices((-6..6).toList(), Store.data.notes(sheet.song.id).pitch, ::pitchText) {
+                        remote.setPitch(sheet.song, it)
+                        close()
+                    }
+                    Note("Each step is one semitone. The speed stays the same.")
+                    Note("Kept for this song only.")
+                }
+
+                is Sheet.SongSpeed -> {
+                    Title("Speed", close)
+                    Choices(SPEEDS, Store.data.notes(sheet.song.id).speed, ::speedText) {
+                        remote.setSpeed(sheet.song, it)
+                        close()
+                    }
+                    Note("The pitch stays the same.")
+                    Note("Kept for this song only.")
+                }
+
+                is Sheet.VideoSpeed -> {
+                    Title("Speed", close)
+                    val now = Store.data.videos.find { it.url == sheet.video.url }?.speed ?: 1f
+                    Choices(SPEEDS, now, ::speedText) {
+                        remote.setSpeed(sheet.video, it)
+                        close()
+                    }
+                    Note("The pitch stays the same.")
+                    Note("Kept for this video only.")
+                }
+
+                Sheet.Equalizer -> EqualizerSheet(remote, close)
+                Sheet.SleepTimer -> SleepSheet(remote, close)
+                Sheet.SongQueue -> QueueSheet(remote, close)
+                is Sheet.SongMenu -> SongMenuSheet(sheet, remote, open, removeSong)
+                is Sheet.AddToPlaylist -> PlaylistSheet(sheet.song, remote, close)
+            }
+        }
+    }
+}
+
+private val SPEEDS = listOf(0.5f, 0.75f, 0.9f, 1f, 1.1f, 1.25f, 1.5f, 2f)
+
+@Composable
+private fun Title(text: String, close: () -> Unit) = Row(
+    Modifier.fillMaxWidth().padding(bottom = 8.dp),
+    verticalAlignment = Alignment.CenterVertically
+) {
+    Text(
+        text, Modifier.weight(1f).semantics { heading() },
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+        style = MaterialTheme.typography.headlineMedium
+    )
+    IconTap(R.drawable.ic_close, "Close", onClick = close)
+}
+
+@Composable
+private fun <T> Choices(all: List<T>, now: T?, text: (T) -> String, onPick: (T) -> Unit) = FlowRow(
+    Modifier.padding(bottom = 8.dp),
+    Arrangement.spacedBy(6.dp),
+    Arrangement.spacedBy(6.dp)
+) {
+    all.forEach { choice -> Chip(text(choice), choice == now) { onPick(choice) } }
+}
+
+@Composable
+private fun Option(text: String, on: Boolean = false, onClick: () -> Unit) {
+    HorizontalDivider(color = Night.Line)
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .heightIn(min = 52.dp)
+            .clickable(role = Role.Button, onClick = onClick)
+            .semantics { selected = on },
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            text,
+            color = if (on) Night.Gold else Night.Ivory,
+            fontWeight = if (on) FontWeight.Bold else FontWeight.Medium,
+            style = MaterialTheme.typography.bodyLarge
+        )
+    }
+}
+
+private val PRESETS = mapOf(
+    "Normal" to listOf(0, 0, 0, 0, 0),
+    "Voice" to listOf(-4, -1, 2, 5, 1),
+    "Worship" to listOf(3, 1, -1, 2, 3),
+    "Bass" to listOf(6, 4, 0, 0, 0),
+    "Night" to listOf(-3, 0, 1, 0, -4)
+)
+private val BANDS = listOf("Deep bass", "Bass", "Middle", "Voice", "Bright")
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun ColumnScope.EqualizerSheet(remote: Remote, close: () -> Unit) {
+    val gains by Playback.equalizer.collectAsState()
+    Title("Equalizer", close)
+    Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
+        val preset = PRESETS.entries.find { it.value == gains }?.key
+        Choices(PRESETS.keys.toList(), preset, { it }) { remote.setEqualizer(PRESETS.getValue(it)) }
+        BANDS.forEachIndexed { i, name ->
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(name, Modifier.width(80.dp), style = MaterialTheme.typography.bodyMedium)
+                val text = if (gains[i] > 0) "+${gains[i]}" else "${gains[i]}".replace('-', '−')
+                Slider(
+                    value = gains[i].toFloat(),
+                    onValueChange = { value ->
+                        val step = value.roundToInt()
+                        if (step != gains[i]) {
+                            remote.setEqualizer(gains.toMutableList().apply { set(i, step) })
+                        }
+                    },
+                    modifier = Modifier.weight(1f).semantics {
+                        contentDescription = name
+                        stateDescription = text
+                    },
+                    valueRange = -8f..8f,
+                    thumb = { Box(Modifier.size(18.dp).background(Night.Gold, CircleShape)) },
+                    track = {
+                        Box(Modifier.fillMaxWidth().height(4.dp).background(Night.Divider, CircleShape))
+                    }
+                )
+                Text(
+                    text, Modifier.width(36.dp),
+                    color = Night.Muted,
+                    textAlign = TextAlign.End,
+                    style = MaterialTheme.typography.bodyMedium
+                )
+            }
+        }
+        Note("The volume drops slightly when you boost, so loud songs do not distort.")
+    }
+}
+
+@Composable
+private fun SleepSheet(remote: Remote, close: () -> Unit) {
+    val sleep by Playback.sleep.collectAsState()
+    Title("Sleep timer", close)
+    fun choose(choice: Sleep, message: String) {
+        Playback.sleep.value = choice
+        close()
+        remote.say(message)
+    }
+    Option("Off", sleep == Sleep.Off) { choose(Sleep.Off, "Sleep timer is off.") }
+    Option("End of song", sleep == Sleep.EndOfSong) {
+        choose(Sleep.EndOfSong, "The sound will stop when this ends.")
+    }
+    listOf(15 to "15 minutes", 30 to "30 minutes", 60 to "1 hour").forEach { (minutes, text) ->
+        Option(text, (sleep as? Sleep.At)?.minutes == minutes) {
+            val end = SystemClock.elapsedRealtime() + minutes * 60_000L
+            choose(Sleep.At(end, minutes), "The sound will stop in $minutes minutes.")
+        }
+    }
+    Spacer(Modifier.heightIn(min = 8.dp))
+    Note("With a time, the sound fades out slowly over the last 30 seconds.")
+}
+
+@Composable
+private fun QueueSheet(remote: Remote, close: () -> Unit) {
+    val queue = Store.data.queue
+    Title("Queue", close)
+    Row(Modifier.padding(bottom = 8.dp), Arrangement.spacedBy(6.dp)) {
+        Chip("Shuffle", queue.shuffle) { remote.setShuffle(!queue.shuffle) }
+        Chip("Repeat this song", queue.repeatSong) { remote.setRepeatSong(!queue.repeatSong) }
+    }
+    if (queue.ids.isEmpty()) {
+        Note("Tap a song to start a queue.")
+        return
+    }
+    val list = rememberLazyListState(queue.index.coerceAtMost(queue.ids.lastIndex))
+    LazyColumn(state = list) {
+        itemsIndexed(queue.ids) { i, id ->
+            val song = Library.song(id)
+            val here = i == queue.index
+            Row(
+                Modifier.fillMaxWidth().heightIn(min = 60.dp).clickable(role = Role.Button) {
+                    remote.jumpTo(i)
+                },
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                if (song != null) Cover(song, 44.dp, 11.dp)
+                Column(Modifier.weight(1f).padding(horizontal = 10.dp)) {
+                    Text(
+                        song?.title ?: "Song no longer on this phone",
+                        color = if (here) Night.Gold else Night.Ivory,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        style = MaterialTheme.typography.bodyLarge
+                    )
+                    Note(if (here) "This song" else song?.artist.orEmpty(), lines = 1)
+                }
+                val title = song?.title.orEmpty()
+                if (i > 0) {
+                    IconTap(R.drawable.ic_up, "Move $title up") { remote.moveInQueue(i, i - 1) }
+                }
+                if (i < queue.ids.lastIndex) {
+                    IconTap(R.drawable.ic_down, "Move $title down") { remote.moveInQueue(i, i + 1) }
+                } else {
+                    Spacer(Modifier.size(48.dp))
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SongMenuSheet(
+    sheet: Sheet.SongMenu,
+    remote: Remote,
+    open: (Sheet?) -> Unit,
+    removeSong: (Song) -> Unit
+) {
+    val song = sheet.song
+    val close = { open(null) }
+    Title(song.title, close)
+    Option("Play next") { remote.addToQueue(song, next = true); close() }
+    Option("Add to the queue") { remote.addToQueue(song, next = false); close() }
+    Option("Add to a playlist") { open(Sheet.AddToPlaylist(song)) }
+    if (sheet.playlist != null) {
+        Option("Remove from ${sheet.playlist}") {
+            Store.edit {
+                val left = it.playlists.getValue(sheet.playlist) - song.id
+                it.copy(playlists = it.playlists + (sheet.playlist to left))
+            }
+            close()
+        }
+    }
+    if (song.added) Option("Delete from NightListen") { removeSong(song); close() }
+}
+
+@Composable
+private fun ColumnScope.PlaylistSheet(song: Song, remote: Remote, close: () -> Unit) {
+    var name by remember { mutableStateOf("") }
+    fun add(to: String) {
+        Store.edit {
+            val songs = it.playlists[to].orEmpty()
+            it.copy(playlists = it.playlists + (to to (songs - song.id + song.id)))
+        }
+        close()
+        remote.say("Added to $to.")
+    }
+    Title("Add to a playlist", close)
+    Row(
+        Modifier.padding(bottom = 10.dp),
+        Arrangement.spacedBy(8.dp),
+        Alignment.CenterVertically
+    ) {
+        val make = { if (name.isNotBlank()) add(name.trim()) }
+        Field(name, { name = it.take(40) }, "New playlist name", Modifier.weight(1f), onDone = make)
+        QuietButton("Create", onClick = make)
+    }
+    Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
+        Store.data.playlists.keys.forEach { list ->
+            val inside = song.id in Store.data.playlists.getValue(list)
+            Option(if (inside) "$list (already there)" else list, inside) { add(list) }
+        }
+    }
+}

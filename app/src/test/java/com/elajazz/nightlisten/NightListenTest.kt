@@ -1,8 +1,17 @@
 package com.elajazz.nightlisten
 
 import androidx.media3.common.C
+import androidx.media3.common.audio.AudioProcessor
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
+import kotlin.math.PI
+import kotlin.math.abs
+import kotlin.math.log10
+import kotlin.math.max
+import kotlin.math.sin
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class NightListenTest {
@@ -36,7 +45,116 @@ class NightListenTest {
 
     @Test
     fun writesTimes() {
-        assertEquals("01:05", clock(65_000))
+        assertEquals("1:05", clock(65_000))
         assertEquals("1:01:05", clock(3_665_000))
+    }
+
+    @Test
+    fun writesPitchAndSpeed() {
+        assertEquals("Pitch +2, 1.25×", changesText(SongNotes(pitch = 2, speed = 1.25f)))
+        assertEquals("Pitch −3", changesText(SongNotes(pitch = -3)))
+        assertEquals("", changesText(SongNotes()))
+        assertEquals("2×", speedText(2f))
+    }
+
+    @Test
+    fun keepsEverythingThatWasSaved() {
+        val saved = Saved(
+            songs = mapOf("/Music/a \"b\".mp3" to SongNotes(true, -2, 0.85f, 754_000, listOf(Part("ጸሎት", 1, 2)))),
+            playlists = mapOf("Sunday" to listOf("x", "y"), "Empty" to emptyList()),
+            videos = listOf(Video(watch, "Title", "Author", 5, 3, 1.5f)),
+            queue = Queue(listOf("x", "y"), 1, 42, shuffle = true, repeatSong = true),
+            equalizer = listOf(3, 1, -1, 2, 3),
+            tipShown = true
+        )
+        assertEquals(saved, Store.read(Store.write(saved)))
+        assertEquals(Saved(), Store.read(Store.write(Saved())))
+    }
+
+    @Test
+    fun resumesOnlyLongRecordings() {
+        val hour = 3_600_000L
+        assertEquals(754_000, Playback.resumeAt(754_000, hour))
+        assertEquals(0, Playback.resumeAt(60_000, 200_000))
+        assertEquals(0, Playback.resumeAt(hour - 1000, hour))
+        assertEquals(0, Playback.resumeAt(1000, hour))
+        assertEquals(0, Playback.resumeAt(1000, 0))
+    }
+
+    @Test
+    fun showsTheSecondsAroundAandB() {
+        assertEquals(7_000L..23_000L, closeUp(Loop("x", 10_000, 20_000), 0, 60_000))
+        assertEquals(0L..30_000L, closeUp(Loop("x", 0, null), 0, 30_000).let { it.first..maxOf(it.last, 30_000) })
+        assertEquals(5_000L..45_000L, closeUp(Loop("x", 10_000, null), 40_000, 60_000))
+    }
+
+    /** Each band must change its own part of the sound by the chosen amount, and little else. */
+    @Test
+    fun equalizerBandsDoWhatTheySay() {
+        val rate = 48_000.0
+        fun decibels(filter: Biquad, hertz: Double): Double {
+            val state = DoubleArray(2)
+            var peak = 0.0
+            for (i in 0 until 96_000) {
+                val y = filter.run(sin(2 * PI * hertz * i / rate), state, 0)
+                if (i > 48_000) peak = max(peak, abs(y))
+            }
+            return 20 * log10(peak)
+        }
+        for (gain in listOf(-8.0, 6.0)) {
+            val low = Biquad.of(0, gain, rate)
+            assertEquals(gain, decibels(low, 20.0), 0.5)
+            assertEquals(gain / 2, decibels(low, 80.0), 0.2)
+            assertEquals(0.0, decibels(low, 2000.0), 0.2)
+            for (band in 1..3) {
+                val hill = Biquad.of(band, gain, rate)
+                val middle = EqualizerProcessor.BANDS[band].toDouble()
+                assertEquals(gain, decibels(hill, middle), 0.1)
+                assertEquals(0.0, decibels(hill, middle / 12), 0.5)
+            }
+            val high = Biquad.of(4, gain, rate)
+            assertEquals(gain, decibels(high, 22_000.0), 0.5)
+            assertEquals(gain / 2, decibels(high, 10_000.0), 0.2)
+            assertEquals(0.0, decibels(high, 500.0), 0.2)
+        }
+    }
+
+    /** A boost on a song that is already as loud as it can be must not distort. */
+    @Test
+    fun loudSongsStayBelowTheTop() {
+        val processor = EqualizerProcessor()
+        processor.gains = listOf(6, 4, 0, 0, 0)
+        processor.configure(AudioProcessor.AudioFormat(44_100, 2, C.ENCODING_PCM_16BIT))
+        processor.flush(AudioProcessor.StreamMetadata.DEFAULT)
+        val input = ByteBuffer.allocateDirect(44_100 * 4).order(ByteOrder.nativeOrder())
+        repeat(44_100) { i ->
+            val x = (sin(2 * PI * 60 * i / 44_100) * 32_767).toInt().toShort()
+            input.putShort(x).putShort(x)
+        }
+        input.flip()
+        processor.queueInput(input)
+        val output = processor.output
+        assertEquals(44_100 * 4, output.remaining())
+        var peak = 0
+        while (output.hasRemaining()) peak = max(peak, abs(output.short.toInt()))
+        assertTrue("$peak", peak in 25_000..32_200)
+    }
+
+    @Test
+    fun groupsTheSongs() {
+        fun song(id: String, artist: String) =
+            Song(id, "", "Title $id", artist, "Album", "Folder", 1000)
+        val songs = listOf(song("1", "b"), song("2", "A"), song("3", "b"))
+        val saved = Saved(
+            songs = mapOf("3" to SongNotes(favourite = true)),
+            playlists = mapOf("Mine" to listOf("3", "gone", "1"))
+        )
+        fun names(view: View, search: String = "") =
+            groups(songs, view, search, saved).map { g -> g.name to g.songs.map { it.id } }
+        assertEquals(listOf(null to listOf("1", "2", "3")), names(View.Songs))
+        assertEquals(listOf(null to listOf("2")), names(View.Songs, " title 2"))
+        assertEquals(listOf(null to listOf("3")), names(View.Favourites))
+        assertEquals(listOf("A" to listOf("2"), "b" to listOf("1", "3")), names(View.Artists))
+        assertEquals(listOf("Mine" to listOf("3", "1")), names(View.Playlists))
     }
 }

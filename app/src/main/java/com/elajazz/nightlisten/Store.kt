@@ -1,0 +1,185 @@
+package com.elajazz.nightlisten
+
+import android.content.Context
+import android.os.Handler
+import android.os.Looper
+import android.util.AtomicFile
+import android.util.Log
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.media3.common.Player
+import java.io.File
+import java.io.IOException
+import java.util.concurrent.Executors
+import org.json.JSONArray
+import org.json.JSONException
+import org.json.JSONObject
+
+/** A named A to B section. Times are in milliseconds, here and everywhere else. */
+data class Part(val name: String, val a: Long, val b: Long)
+
+/** What the app remembers about one song. */
+data class SongNotes(
+    val favourite: Boolean = false,
+    val pitch: Int = 0,
+    val speed: Float = 1f,
+    val position: Long = 0,
+    val parts: List<Part> = emptyList()
+)
+
+data class Video(
+    val url: String,
+    val title: String,
+    val author: String,
+    val duration: Long,
+    val position: Long = 0,
+    val speed: Float = 1f
+)
+
+data class Queue(
+    val ids: List<String> = emptyList(),
+    val index: Int = 0,
+    val position: Long = 0,
+    val shuffle: Boolean = false,
+    val repeatSong: Boolean = false
+) {
+    val repeatMode get() = if (repeatSong) Player.REPEAT_MODE_ONE else Player.REPEAT_MODE_ALL
+}
+
+data class Saved(
+    val songs: Map<String, SongNotes> = emptyMap(),
+    val playlists: Map<String, List<String>> = emptyMap(),
+    val videos: List<Video> = emptyList(),
+    val queue: Queue = Queue(),
+    val equalizer: List<Int> = List(5) { 0 },
+    val tipShown: Boolean = false
+) {
+    fun notes(id: String?) = songs[id] ?: SongNotes()
+
+    fun withNotes(id: String, change: (SongNotes) -> SongNotes) =
+        copy(songs = songs + (id to change(notes(id))))
+
+    fun withVideo(url: String, change: (Video) -> Video) =
+        copy(videos = videos.map { if (it.url == url) change(it) else it })
+}
+
+/** Keeps everything in one small file on the phone. Use it from the main thread only. */
+object Store {
+    var data by mutableStateOf(Saved())
+        private set
+
+    private const val TAG = "NightListen"
+    private const val DELAY_MS = 1000L
+    private val main = Handler(Looper.getMainLooper())
+    private val disk = Executors.newSingleThreadExecutor()
+    private var file: AtomicFile? = null
+    private val write = Runnable {
+        val now = data
+        disk.execute { save(now) }
+    }
+
+    fun load(context: Context) {
+        val source = AtomicFile(File(context.filesDir, "nightlisten.json"))
+        file = source
+        data = try {
+            read(String(source.readFully()))
+        } catch (_: IOException) {
+            Saved() // First start
+        } catch (e: JSONException) {
+            Log.w(TAG, "Could not read the saved settings", e)
+            Saved()
+        }
+    }
+
+    fun edit(change: (Saved) -> Saved) {
+        data = change(data)
+        main.removeCallbacks(write)
+        main.postDelayed(write, DELAY_MS)
+    }
+
+    private fun save(saved: Saved) {
+        val target = file ?: return
+        try {
+            val stream = target.startWrite()
+            try {
+                stream.write(write(saved).toByteArray())
+                target.finishWrite(stream)
+            } catch (e: IOException) {
+                target.failWrite(stream)
+                throw e
+            }
+        } catch (e: IOException) {
+            Log.w(TAG, "Could not save the settings", e)
+        }
+    }
+
+    internal fun write(saved: Saved): String = JSONObject()
+        .put("songs", JSONObject().also { all ->
+            saved.songs.filterValues { it != SongNotes() }.forEach { (id, n) ->
+                all.put(id, JSONObject()
+                    .put("favourite", n.favourite)
+                    .put("pitch", n.pitch)
+                    .put("speed", n.speed.toDouble())
+                    .put("position", n.position)
+                    .put("parts", JSONArray(n.parts.map {
+                        JSONObject().put("name", it.name).put("a", it.a).put("b", it.b)
+                    })))
+            }
+        })
+        .put("playlists", JSONArray(saved.playlists.map { (name, ids) ->
+            JSONObject().put("name", name).put("ids", JSONArray(ids))
+        }))
+        .put("videos", JSONArray(saved.videos.map {
+            JSONObject().put("url", it.url).put("title", it.title).put("author", it.author)
+                .put("duration", it.duration).put("position", it.position)
+                .put("speed", it.speed.toDouble())
+        }))
+        .put("queue", JSONObject().put("ids", JSONArray(saved.queue.ids))
+            .put("index", saved.queue.index).put("position", saved.queue.position)
+            .put("shuffle", saved.queue.shuffle).put("repeatSong", saved.queue.repeatSong))
+        .put("equalizer", JSONArray(saved.equalizer))
+        .put("tipShown", saved.tipShown)
+        .toString()
+
+    internal fun read(text: String): Saved {
+        val json = JSONObject(text)
+        val songs = json.getJSONObject("songs")
+        val queue = json.getJSONObject("queue")
+        return Saved(
+            songs = songs.keys().asSequence().associateWith { id ->
+                val n = songs.getJSONObject(id)
+                SongNotes(
+                    n.getBoolean("favourite"),
+                    n.getInt("pitch"),
+                    n.getDouble("speed").toFloat(),
+                    n.getLong("position"),
+                    n.getJSONArray("parts").objects().map {
+                        Part(it.getString("name"), it.getLong("a"), it.getLong("b"))
+                    }
+                )
+            },
+            playlists = json.getJSONArray("playlists").objects()
+                .associate { it.getString("name") to it.getJSONArray("ids").strings() },
+            videos = json.getJSONArray("videos").objects().map {
+                Video(
+                    it.getString("url"), it.getString("title"), it.getString("author"),
+                    it.getLong("duration"), it.getLong("position"),
+                    it.getDouble("speed").toFloat()
+                )
+            },
+            queue = Queue(
+                queue.getJSONArray("ids").strings(),
+                queue.getInt("index"),
+                queue.getLong("position"),
+                queue.getBoolean("shuffle"),
+                queue.getBoolean("repeatSong")
+            ),
+            equalizer = json.getJSONArray("equalizer").let { a -> List(a.length(), a::getInt) },
+            tipShown = json.getBoolean("tipShown")
+        )
+    }
+
+    private fun JSONArray.objects() = List(length(), ::getJSONObject)
+    private fun JSONArray.strings() = List(length(), ::getString)
+}

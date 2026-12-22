@@ -1,19 +1,33 @@
 package com.elajazz.nightlisten
 
 import android.app.PendingIntent
+import android.content.Context
 import android.content.Intent
 import android.os.Bundle
+import android.os.Looper
 import android.os.SystemClock
 import android.util.Log
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
+import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
+import androidx.media3.common.PlaybackParameters
 import androidx.media3.common.Player
+import androidx.media3.common.Timeline
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.HttpDataSource
+import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.PlayerMessage
+import androidx.media3.exoplayer.audio.AudioSink
+import androidx.media3.exoplayer.audio.DefaultAudioSink
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
+import androidx.media3.exoplayer.source.MediaSource
+import androidx.media3.exoplayer.source.MergingMediaSource
+import androidx.media3.session.CommandButton
+import androidx.media3.session.MediaButtonReceiver
 import androidx.media3.session.MediaSession
+import androidx.media3.session.MediaSession.MediaItemsWithStartPosition
 import androidx.media3.session.MediaSessionService
 import androidx.media3.session.SessionCommand
 import androidx.media3.session.SessionError
@@ -25,26 +39,39 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.guava.future
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /**
- * Plays the sound outside the screen, so it carries on when the phone is locked. Android shows
- * the lock-screen and notification controls from the media session.
+ * Plays outside the screen, so it carries on when the phone is locked. Android shows the
+ * lock-screen and notification controls from the media session.
  */
 @UnstableApi
 class PlaybackService : MediaSessionService() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    private val sound = SoundChain()
+    private lateinit var sources: MediaSource.Factory
     private lateinit var player: ExoPlayer
     private lateinit var session: MediaSession
     private var opening: Job? = null
+    private var loopEnd: PlayerMessage? = null
+    private var failures = 0
     private var lastRenewal = -RENEWAL_GAP_MS
 
     override fun onCreate() {
         super.onCreate()
-        player = ExoPlayer.Builder(this)
-            .setMediaSourceFactory(DefaultMediaSourceFactory(YouTubeData.factory(this)))
+        sources = DefaultMediaSourceFactory(YouTubeData.factory(this))
+        val renderers = object : DefaultRenderersFactory(this) {
+            override fun buildAudioSink(
+                context: Context,
+                enableFloatOutput: Boolean,
+                enableAudioOutputPlaybackParams: Boolean
+            ): AudioSink = DefaultAudioSink.Builder(context).setAudioProcessorChain(sound).build()
+        }
+        player = ExoPlayer.Builder(this, renderers, sources)
             .setAudioAttributes(
                 AudioAttributes.Builder()
                     .setUsage(C.USAGE_MEDIA)
@@ -54,18 +81,26 @@ class PlaybackService : MediaSessionService() {
             )
             .setHandleAudioBecomingNoisy(true) // Pause when headphones come out
             .setWakeMode(C.WAKE_MODE_NETWORK) // Keep going while the phone sleeps
-            .setSeekBackIncrementMs(15_000)
-            .setSeekForwardIncrementMs(15_000)
+            .setSeekBackIncrementMs(Playback.SKIP_MS)
+            .setSeekForwardIncrementMs(Playback.SKIP_MS)
             .build()
-        // Live streams carry pictures too. Never download or decode them.
-        player.trackSelectionParameters = player.trackSelectionParameters.buildUpon()
-            .setTrackTypeDisabled(C.TRACK_TYPE_VIDEO, true)
-            .build()
-        player.addListener(object : Player.Listener {
-            override fun onPlayerError(error: PlaybackException) = renewExpiredLink(error)
-        })
+        player.addListener(PlayerEvents())
         session = MediaSession.Builder(this, player)
             .setCallback(Callback())
+            .setMediaButtonPreferences(
+                listOf(
+                    CommandButton.Builder(CommandButton.ICON_SKIP_BACK_10)
+                        .setDisplayName(getString(R.string.back_10))
+                        .setSessionCommand(BACK)
+                        .setSlots(CommandButton.SLOT_BACK_SECONDARY, CommandButton.SLOT_OVERFLOW)
+                        .build(),
+                    CommandButton.Builder(CommandButton.ICON_SKIP_FORWARD_10)
+                        .setDisplayName(getString(R.string.forward_10))
+                        .setSessionCommand(FORWARD)
+                        .setSlots(CommandButton.SLOT_FORWARD_SECONDARY, CommandButton.SLOT_OVERFLOW)
+                        .build()
+                )
+            )
             .setSessionActivity(
                 PendingIntent.getActivity(
                     this,
@@ -75,15 +110,172 @@ class PlaybackService : MediaSessionService() {
                 )
             )
             .build()
+        scope.launch { Playback.equalizer.collect { sound.equalizer.gains = it } }
+        scope.launch { Playback.loop.collect { watchLoopEnd(it) } }
+        scope.launch { Playback.sleep.collectLatest(::runSleepTimer) }
+        scope.launch {
+            Playback.videoVisible.collect { visible ->
+                // Without this, a locked phone would keep downloading the picture.
+                player.trackSelectionParameters = player.trackSelectionParameters.buildUpon()
+                    .setTrackTypeDisabled(C.TRACK_TYPE_VIDEO, !visible)
+                    .build()
+            }
+        }
+        scope.launch {
+            while (true) {
+                delay(SAVE_EVERY_MS)
+                if (player.isPlaying) save()
+            }
+        }
     }
 
     override fun onGetSession(controllerInfo: MediaSession.ControllerInfo) = session
 
     override fun onDestroy() {
+        save()
         scope.cancel()
         session.release()
         player.release()
+        Playback.loop.value = null
+        Playback.sleep.value = Sleep.Off
         super.onDestroy()
+    }
+
+    private inner class PlayerEvents : Player.Listener {
+        override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
+            if (reason == Player.MEDIA_ITEM_TRANSITION_REASON_REPEAT || mediaItem == null) return
+            val loop = Playback.loop.value
+            if (loop?.id == mediaItem.mediaId) watchLoopEnd(loop) else Playback.loop.value = null
+            applyMemory(mediaItem.mediaId)
+            saveQueue()
+        }
+
+        override fun onPositionDiscontinuity(
+            old: Player.PositionInfo,
+            new: Player.PositionInfo,
+            reason: Int
+        ) {
+            val left = old.mediaItem?.mediaId
+            if (left != null && left != new.mediaItem?.mediaId) {
+                val ended = reason == Player.DISCONTINUITY_REASON_AUTO_TRANSITION
+                remember(left, if (ended) 0 else old.positionMs)
+            }
+            val loop = Playback.loop.value ?: return
+            if (loop.b != null && new.positionMs > loop.b) player.seekTo(loop.a)
+        }
+
+        override fun onIsPlayingChanged(isPlaying: Boolean) {
+            if (isPlaying) failures = 0
+            save()
+        }
+
+        override fun onTimelineChanged(timeline: Timeline, reason: Int) {
+            // The place in a long song is not known yet, so save only the queue.
+            if (reason == Player.TIMELINE_CHANGE_REASON_PLAYLIST_CHANGED) saveQueue()
+        }
+
+        override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
+            if (reason == Player.PLAY_WHEN_READY_CHANGE_REASON_END_OF_MEDIA_ITEM) {
+                Playback.sleep.value = Sleep.Off
+            }
+        }
+
+        override fun onPlaybackStateChanged(playbackState: Int) {
+            if (playbackState == Player.STATE_ENDED && Playback.sleep.value == Sleep.EndOfSong) {
+                Playback.sleep.value = Sleep.Off
+            }
+        }
+
+        override fun onPlayerError(error: PlaybackException) {
+            when {
+                Playback.isVideo(player.currentMediaItem?.mediaId) -> renewExpiredLink(error)
+                // One broken file must not stop the music.
+                ++failures < player.mediaItemCount && player.hasNextMediaItem() -> {
+                    player.seekToNextMediaItem()
+                    player.prepare()
+                }
+            }
+        }
+    }
+
+    /** Every song and video keeps its own pitch, speed and, when it is long, its place. */
+    private fun applyMemory(id: String) {
+        val video = Store.data.videos.find { it.url == id }
+        val notes = Store.data.notes(id)
+        val wanted = if (Playback.isVideo(id)) {
+            PlaybackParameters(video?.speed ?: 1f)
+        } else {
+            PlaybackParameters(notes.speed, Playback.pitchFactor(notes.pitch))
+        }
+        val resume = if (Playback.isVideo(id)) video?.position ?: 0 else notes.position
+        val fromStart = player.currentPosition < 1000
+        val changed = player.playbackParameters != wanted
+        if (changed) player.playbackParameters = wanted
+        when {
+            fromStart && resume > 0 -> player.seekTo(resume)
+            // A jump clears sound already made with the last song's pitch.
+            changed -> player.seekTo(player.currentPosition)
+        }
+    }
+
+    private fun save() {
+        val id = player.currentMediaItem?.mediaId ?: return
+        remember(id, if (player.playbackState == Player.STATE_ENDED) 0 else player.currentPosition)
+        saveQueue()
+    }
+
+    private fun saveQueue() {
+        val id = player.currentMediaItem?.mediaId
+        if (id == null || Playback.isVideo(id)) return
+        val ids = List(player.mediaItemCount) { player.getMediaItemAt(it).mediaId }
+        val index = player.currentMediaItemIndex
+        val position = player.currentPosition
+        Store.edit {
+            it.copy(queue = it.queue.copy(ids = ids, index = index, position = position))
+        }
+    }
+
+    private fun remember(id: String, position: Long) = Store.edit { saved ->
+        if (Playback.isVideo(id)) {
+            saved.withVideo(id) { it.copy(position = Playback.resumeAt(position, it.duration)) }
+        } else {
+            val length = Library.song(id)?.duration ?: 0
+            saved.withNotes(id) { it.copy(position = Playback.resumeAt(position, length)) }
+        }
+    }
+
+    private fun watchLoopEnd(loop: Loop?) {
+        loopEnd?.cancel()
+        loopEnd = null
+        val b = loop?.b ?: return
+        if (loop.id != player.currentMediaItem?.mediaId) return
+        loopEnd = player.createMessage { _, _ ->
+            if (Playback.sleep.value == Sleep.EndOfSong) {
+                player.pause()
+                Playback.sleep.value = Sleep.Off
+            }
+            sound.equalizer.softStart = true
+            player.seekTo(loop.a)
+        }
+            .setLooper(Looper.getMainLooper())
+            .setPosition(b)
+            .setDeleteAfterDelivery(false)
+            .send()
+    }
+
+    private suspend fun runSleepTimer(sleep: Sleep) {
+        player.volume = 1f
+        player.pauseAtEndOfMediaItems = sleep == Sleep.EndOfSong
+        if (sleep !is Sleep.At) return
+        while (true) {
+            val left = sleep.end - SystemClock.elapsedRealtime()
+            player.volume = Playback.volume(left)
+            if (left <= 0) break
+            delay(250)
+        }
+        player.pause()
+        delay(500) // Let the last sound out before the volume goes back up
+        Playback.sleep.value = Sleep.Off
     }
 
     /** YouTube's addresses stop working after some hours, for example after a long pause. */
@@ -93,13 +285,14 @@ class PlaybackService : MediaSessionService() {
             .firstOrNull()?.responseCode
         val url = player.currentMediaItem?.mediaId
         val now = SystemClock.elapsedRealtime()
-        if (code !in EXPIRED_CODES || url == null || now - lastRenewal < RENEWAL_GAP_MS) return
+        if (code !in EXPIRED_CODES || !Playback.isVideo(url)) return
+        if (url == null || now - lastRenewal < RENEWAL_GAP_MS) return
         lastRenewal = now
         opening?.cancel()
         opening = scope.launch {
             try {
-                val item = withContext(Dispatchers.IO) { AudioFinder.find(url) }
-                player.setMediaItem(item, player.currentPosition)
+                val found = withContext(Dispatchers.IO) { VideoFinder.find(url) }
+                player.setMediaSource(source(found), player.currentPosition)
                 player.prepare()
             } catch (e: CancellationException) {
                 throw e
@@ -109,10 +302,31 @@ class PlaybackService : MediaSessionService() {
         }
     }
 
+    private fun source(found: Found): MediaSource {
+        val sound = sources.createMediaSource(found.sound)
+        val picture = found.picture ?: return sound
+        return MergingMediaSource(true, true, sound, sources.createMediaSource(picture))
+    }
+
     private suspend fun open(url: String): SessionResult = try {
         opening?.cancel()
-        val item = withContext(Dispatchers.IO) { AudioFinder.find(url) }
-        player.setMediaItem(item)
+        val found = withContext(Dispatchers.IO) { VideoFinder.find(url) }
+        save()
+        val about = found.sound.mediaMetadata
+        Store.edit { saved ->
+            val known = saved.videos.find { it.url == url }
+            val video = Video(
+                url,
+                about.title?.toString().orEmpty(),
+                about.artist?.toString().orEmpty(),
+                found.duration,
+                known?.position ?: 0,
+                known?.speed ?: 1f
+            )
+            saved.copy(videos = listOf(video) + saved.videos.filter { it.url != url })
+        }
+        player.repeatMode = Player.REPEAT_MODE_OFF
+        player.setMediaSource(source(found))
         player.prepare()
         player.play()
         SessionResult(SessionResult.RESULT_SUCCESS)
@@ -126,12 +340,19 @@ class PlaybackService : MediaSessionService() {
         )
     }
 
+    private suspend fun songs(ids: List<String>): List<MediaItem> {
+        if (Library.songs.isEmpty()) Library.load(this)
+        return ids.mapNotNull { Library.song(it)?.toMediaItem() }
+    }
+
     private inner class Callback : MediaSession.Callback {
         override fun onConnect(
             session: MediaSession,
             controller: MediaSession.ControllerInfo
         ): MediaSession.ConnectionResult {
             val commands = MediaSession.ConnectionResult.DEFAULT_SESSION_COMMANDS.buildUpon()
+                .add(BACK)
+                .add(FORWARD)
             // Only NightListen's own screen may open new links.
             if (controller.packageName == packageName) commands.add(OPEN)
             return MediaSession.ConnectionResult.AcceptedResultBuilder(session)
@@ -146,20 +367,55 @@ class PlaybackService : MediaSessionService() {
             args: Bundle
         ): ListenableFuture<SessionResult> = scope.future {
             val url = args.getString(EXTRA_URL)
-            if (customCommand != OPEN || url == null) {
-                SessionResult(SessionError.ERROR_NOT_SUPPORTED)
-            } else {
-                open(url)
+            when {
+                customCommand == BACK -> player.seekBack()
+                customCommand == FORWARD -> player.seekForward()
+                customCommand == OPEN && url != null -> return@future open(url)
+                else -> return@future SessionResult(SessionError.ERROR_NOT_SUPPORTED)
             }
+            SessionResult(SessionResult.RESULT_SUCCESS)
+        }
+
+        /** The screen sends only the names of songs. */
+        override fun onAddMediaItems(
+            mediaSession: MediaSession,
+            controller: MediaSession.ControllerInfo,
+            mediaItems: List<MediaItem>
+        ): ListenableFuture<List<MediaItem>> = scope.future { songs(mediaItems.map { it.mediaId }) }
+
+        /** Play pressed on headphones or in the car while the app is closed. */
+        override fun onPlaybackResumption(
+            mediaSession: MediaSession,
+            controller: MediaSession.ControllerInfo,
+            isForPlayback: Boolean
+        ): ListenableFuture<MediaItemsWithStartPosition> = scope.future {
+            val queue = Store.data.queue
+            val items = songs(queue.ids)
+            if (items.isEmpty()) throw UnsupportedOperationException("Nothing was playing")
+            val index = items.indexOfFirst { it.mediaId == queue.ids.getOrNull(queue.index) }
+            player.repeatMode = queue.repeatMode
+            player.shuffleModeEnabled = queue.shuffle
+            if (index < 0) MediaItemsWithStartPosition(items, 0, 0)
+            else MediaItemsWithStartPosition(items, index, queue.position)
         }
     }
 
     companion object {
         val OPEN = SessionCommand("com.elajazz.nightlisten.OPEN", Bundle.EMPTY)
+        val BACK = SessionCommand("com.elajazz.nightlisten.BACK", Bundle.EMPTY)
+        val FORWARD = SessionCommand("com.elajazz.nightlisten.FORWARD", Bundle.EMPTY)
         const val EXTRA_URL = "url"
         const val EXTRA_MESSAGE = "message"
         private const val TAG = "NightListen"
+        private const val SAVE_EVERY_MS = 10_000L
         private const val RENEWAL_GAP_MS = 30_000L
         private val EXPIRED_CODES = setOf(403, 404, 410)
     }
+}
+
+/** Lets the headphone button start the last songs again, unless there are none. */
+@UnstableApi
+class PlayButtonReceiver : MediaButtonReceiver() {
+    override fun shouldStartForegroundService(context: Context, intent: Intent) =
+        Store.data.queue.ids.isNotEmpty()
 }
