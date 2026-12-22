@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -18,11 +19,13 @@ import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -54,6 +57,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.media3.common.C
@@ -178,6 +182,8 @@ fun PlayerScreen(
                 }
                 Text(
                     "Made for quieter evenings.",
+                    Modifier.weight(1f).padding(start = 16.dp),
+                    textAlign = TextAlign.End,
                     color = Night.Muted,
                     style = MaterialTheme.typography.labelMedium
                 )
@@ -267,6 +273,7 @@ private fun FadingLine() = Box(
         )
 )
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun Controls(player: Player, now: NowPlaying) {
     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -306,7 +313,9 @@ private fun Controls(player: Player, now: NowPlaying) {
                 dragged = null
             },
             modifier = Modifier.semantics { contentDescription = "Position" },
-            valueRange = 0f..now.duration.toFloat()
+            valueRange = 0f..now.duration.toFloat(),
+            thumb = { Box(Modifier.size(18.dp).background(Night.Gold, CircleShape)) },
+            track = { ThinTrack(shown / now.duration) }
         )
         Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) {
             Time(shown.toLong())
@@ -332,6 +341,13 @@ private fun Controls(player: Player, now: NowPlaying) {
         }
         Skip(R.drawable.ic_forward, "Forward 15 seconds") { player.seekForward() }
     }
+}
+
+@Composable
+private fun ThinTrack(played: Float) = Box(
+    Modifier.fillMaxWidth().height(4.dp).background(Night.Divider, CircleShape)
+) {
+    Box(Modifier.fillMaxWidth(played).fillMaxHeight().background(Night.Gold, CircleShape))
 }
 
 @Composable
