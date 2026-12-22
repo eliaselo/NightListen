@@ -3,14 +3,15 @@
 A small Android app with two tabs. Everything keeps playing when the phone is locked.
 
 - **Music** plays the songs on the phone, and songs added from Google Drive or a memory card. A to B
-  repeat with saved sections, pitch and speed for each song, equalizer, queue, playlists,
+  repeat with saved sections, speed for each song, equalizer, queue, playlists,
   favourites, sleep timer. Long recordings carry on where they stopped.
 - **Video** plays YouTube links. With the phone locked only the sound is loaded.
 
 ## The code
 
 - `PlaybackService.kt`: background playing, lock-screen controls, A to B, sleep timer
-- `Sound.kt`, `cpp/`: pitch and speed (Rubber Band), equalizer and limiter
+- `Sound.kt`, `cpp/`: speed and pitch (Rubber Band), equalizer and limiter. The pitch buttons are
+  switched off with `PITCH_CHANGER` in `Playback.kt`.
 - `Library.kt`, `Store.kt`: finding songs, and what the app remembers
 - `VideoFinder.kt`, `YouTubeData.kt`: getting picture and sound from YouTube
 - `Remote.kt`: everything the screen can ask the player

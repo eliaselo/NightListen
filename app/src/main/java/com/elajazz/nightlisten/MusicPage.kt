@@ -26,6 +26,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -83,6 +84,7 @@ fun MusicPage(
     val groups = remember(songs, view, search, saved.songs, saved.playlists) {
         groups(songs, view, search, saved)
     }
+    val currentId = remote.song?.id
     LazyColumn(Modifier.fillMaxSize(), list, PaddingValues(top = 10.dp, bottom = 20.dp)) {
         item {
             val song = remote.song
@@ -123,7 +125,7 @@ fun MusicPage(
                 item { GroupHeading(group.name, view == View.Playlists, remote) }
             }
             items(group.songs) { song ->
-                SongRow(song, song.id == remote.song?.id, { remote.play(group.songs, song) }) {
+                SongRow(song, song.id == currentId, { remote.play(group.songs, song) }) {
                     open(Sheet.SongMenu(song, group.name.takeIf { view == View.Playlists }))
                 }
             }
@@ -149,7 +151,9 @@ fun MusicPage(
 private fun Welcome(mayRead: Boolean, onAllow: () -> Unit) = FrontCard {
     Text("Your music goes here", style = MaterialTheme.typography.headlineMedium)
     Spacer(Modifier.height(6.dp))
-    if (mayRead) {
+    if (!Library.loaded) {
+        Note("Looking for songs…")
+    } else if (mayRead) {
         Note("No songs were found on this phone. Press Add songs to choose them, also from Google Drive.")
     } else {
         Note("NightListen can play the songs on this phone. Android asks you to allow that first.")
@@ -251,11 +255,11 @@ private fun MusicCard(
         }
         Heart(notes.favourite, song.title) { toggleFavourite(song) }
     }
-    SeekBar("Position", shown.position, 0..shown.duration, loop, preview) { remote.seek(shown, it) }
+    SeekBar("Position", { remote.position(shown) }, 0..shown.duration, loop, preview) { remote.seek(shown, it) }
     Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) {
-        Time(preview ?: shown.position)
+        Time { preview ?: remote.position(shown) }
         if (shown.error) Note("This file cannot be played.", color = Night.Error, lines = 1)
-        Time(shown.duration)
+        Time { shown.duration }
     }
     Row(
         controls.fillMaxWidth().padding(top = 4.dp, bottom = 12.dp),
@@ -270,6 +274,12 @@ private fun MusicCard(
     }
     ToolRow("A to B", R.drawable.ic_repeat) {
         val lit = Night.Blue
+        // On the left, so that Set B stays under the finger that has just pressed Set A.
+        if (loop != null) {
+            IconTap(R.drawable.ic_close, "Clear A and B", tint = Night.Muted, size = 18.dp) {
+                remote.clearLoop()
+            }
+        }
         BoxButton(
             loop?.let { "A ${clock(it.a)}" } ?: "Set A",
             color = if (loop != null) lit else Night.Ivory,
@@ -280,11 +290,6 @@ private fun MusicCard(
             color = if (loop?.b != null) lit else Night.Ivory,
             edge = if (loop?.b != null) lit else Night.Line
         ) { remote.setB(shown) }
-        if (loop != null) {
-            IconTap(R.drawable.ic_close, "Clear A and B", tint = Night.Muted, size = 18.dp) {
-                remote.clearLoop()
-            }
-        }
     }
     if (notes.parts.isNotEmpty()) {
         Row(
@@ -297,12 +302,14 @@ private fun MusicCard(
         }
     }
     if (loop != null) CloseUp(loop, shown, notes, remote)
-    ToolRow("Pitch", R.drawable.ic_pitch) {
-        Stepper(
-            "pitch", pitchText(notes.pitch),
-            { remote.setPitch(song, notes.pitch + it) },
-            { open(Sheet.PitchChoice(song)) }
-        )
+    if (Playback.PITCH_CHANGER) {
+        ToolRow("Pitch", R.drawable.ic_pitch) {
+            Stepper(
+                "pitch", pitchText(notes.pitch),
+                { remote.setPitch(song, notes.pitch + it) },
+                { open(Sheet.PitchChoice(song)) }
+            )
+        }
     }
     ToolRow("Speed", R.drawable.ic_speed) {
         Stepper(
@@ -348,7 +355,9 @@ private fun Extra(text: String, icon: Int, on: Boolean, modifier: Modifier, onCl
 @Composable
 private fun CloseUp(loop: Loop, shown: Shown, notes: SongNotes, remote: Remote) {
     val shape = RoundedCornerShape(14.dp)
-    val range = closeUp(loop, shown.position, shown.duration)
+    val range by remember(loop, shown) {
+        derivedStateOf { closeUp(loop, remote.position(shown), shown.duration) }
+    }
     Column(
         Modifier
             .padding(top = 4.dp, bottom = 8.dp)
@@ -358,7 +367,7 @@ private fun CloseUp(loop: Loop, shown: Shown, notes: SongNotes, remote: Remote) 
             .padding(10.dp, 8.dp, 10.dp, 10.dp)
     ) {
         Note("Close-up: ${clock(range.first)} to ${clock(range.last)}")
-        SeekBar("Close-up position", shown.position, range, loop) { remote.seek(shown, it) }
+        SeekBar("Close-up position", { remote.position(shown) }, range, loop) { remote.seek(shown, it) }
         Row(Modifier.padding(top = 6.dp), Arrangement.spacedBy(8.dp)) {
             Nudge("A", Modifier.weight(1f)) { remote.nudgeA(shown, it) }
             if (loop.b != null) Nudge("B", Modifier.weight(1f)) { remote.nudgeB(shown, it) }

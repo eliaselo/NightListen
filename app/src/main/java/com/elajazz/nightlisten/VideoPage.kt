@@ -145,7 +145,7 @@ fun VideoPage(
                     if (video.position > 0 && !current) ", stopped at ${clock(video.position)}" else ""
                 Note(video.author + stopped, lines = 1)
             }
-            if (video.duration > 0) Time(video.duration, Modifier.padding(start = 8.dp))
+            if (video.duration > 0) Time(Modifier.padding(start = 8.dp)) { video.duration }
             IconTap(R.drawable.ic_close, "Remove ${video.title}", size = 18.dp) {
                 val before = Store.data.videos
                 Store.edit { saved -> saved.copy(videos = saved.videos.filter { it.url != video.url }) }
@@ -175,10 +175,10 @@ private fun VideoCard(
     }
     Titles(clip.title, clip.author, "")
     if (shown.duration > 0) {
-        SeekBar("Position", shown.position, 0..shown.duration, null, preview) { remote.seek(shown, it) }
+        SeekBar("Position", { remote.position(shown) }, 0..shown.duration, null, preview) { remote.seek(shown, it) }
         Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) {
-            Time(preview ?: shown.position)
-            Time(shown.duration)
+            Time { preview ?: remote.position(shown) }
+            Time { shown.duration }
         }
     }
     if (shown.error) {

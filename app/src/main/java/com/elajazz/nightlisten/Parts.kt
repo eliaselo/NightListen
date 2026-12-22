@@ -97,8 +97,8 @@ fun Note(text: String, modifier: Modifier = Modifier, color: Color = Night.Muted
 )
 
 @Composable
-fun Time(milliseconds: Long, modifier: Modifier = Modifier) = Text(
-    clock(milliseconds), modifier,
+fun Time(modifier: Modifier = Modifier, milliseconds: () -> Long) = Text(
+    clock(milliseconds()), modifier,
     color = Night.Muted,
     fontFamily = FontFamily.Monospace,
     style = MaterialTheme.typography.labelSmall
@@ -324,7 +324,7 @@ fun Field(
 @Composable
 fun SeekBar(
     label: String,
-    position: Long,
+    position: () -> Long,
     range: LongRange,
     loop: Loop? = null,
     preview: Long? = null,
@@ -333,7 +333,7 @@ fun SeekBar(
     var dragged by remember { mutableStateOf<Float?>(null) }
     val start = range.first.toFloat()
     val end = range.last.toFloat().coerceAtLeast(start + 1)
-    val shown = (dragged ?: (preview ?: position).toFloat()).coerceIn(start, end)
+    val shown = (dragged ?: (preview ?: position()).toFloat()).coerceIn(start, end)
     fun part(at: Long) = ((at - start) / (end - start)).coerceIn(0f, 1f)
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         Slider(

@@ -67,7 +67,7 @@ fun NightScreen(
     val scope = rememberCoroutineScope()
     LaunchedEffect(remote.now.playing, remote.player) {
         while (remote.now.playing) {
-            delay(200)
+            delay(250)
             remote.refresh()
         }
     }
@@ -187,7 +187,10 @@ private fun MiniPlayer(remote: Remote, home: Tab, onOpen: (String) -> Unit, onSh
                 overflow = TextOverflow.Ellipsis,
                 style = MaterialTheme.typography.titleSmall
             )
-            Note("${clock(shown.position)} of ${clock(shown.duration)}", lines = 1)
+            Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                Time { remote.position(shown) }
+                Note("of ${clock(shown.duration)}", lines = 1)
+            }
         }
         PlayButton(shown.playing, 48.dp) { remote.toggle(shown, onOpen) }
     }

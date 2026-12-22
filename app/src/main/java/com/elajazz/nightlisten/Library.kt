@@ -56,6 +56,8 @@ object Library {
 
     var songs by mutableStateOf(emptyList<Song>())
         private set
+    var loaded by mutableStateOf(false)
+        private set
     private var byId = emptyMap<String, Song>()
 
     fun song(id: String?): Song? = byId[id]
@@ -69,6 +71,7 @@ object Library {
         }
         byId = found.associateBy { it.id }
         songs = found
+        loaded = true
     }
 
     private fun onPhone(context: Context): List<Song> {

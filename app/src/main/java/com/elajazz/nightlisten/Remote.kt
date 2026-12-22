@@ -2,6 +2,7 @@ package com.elajazz.nightlisten
 
 import android.os.SystemClock
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.media3.common.C
@@ -19,18 +20,20 @@ data class Now(
     val id: String? = null,
     val playing: Boolean = false,
     val buffering: Boolean = false,
-    val position: Long = 0,
     val duration: Long = 0,
     val live: Boolean = false,
     val error: Boolean = false
 )
 
-/** What a card on the screen shows and moves: a song or a video. */
+/**
+ * What a card on the screen shows and moves: a song or a video. [left] is where it stopped, when
+ * it is not in the player. [Remote.position] gives the place now.
+ */
 data class Shown(
     val id: String,
     val playing: Boolean,
     val buffering: Boolean,
-    val position: Long,
+    val left: Long,
     val duration: Long,
     val live: Boolean = false,
     val error: Boolean = false
@@ -50,6 +53,9 @@ class Remote {
         }
     var now by mutableStateOf(Now())
         private set
+
+    /** Kept apart from [now], so that a moving slider does not redraw the whole screen. */
+    private var place by mutableLongStateOf(0)
     var tab by mutableStateOf(Tab.Music)
     var toast by mutableStateOf<Toast?>(null)
     private val listener = object : Player.Listener {
@@ -63,12 +69,15 @@ class Remote {
             playing = p.playWhenReady && p.playbackState != Player.STATE_ENDED &&
                 p.playbackState != Player.STATE_IDLE,
             buffering = p.playbackState == Player.STATE_BUFFERING,
-            position = p.currentPosition.coerceAtLeast(0),
             duration = if (p.duration == C.TIME_UNSET) 0 else p.duration,
             live = p.isCurrentMediaItemLive,
             error = p.playerError != null
         )
+        place = p?.currentPosition?.coerceAtLeast(0) ?: 0
     }
+
+    /** For the screen. Reading it redraws the reader as time passes. */
+    fun position(shown: Shown) = if (shown.id == now.id) place else shown.left
 
     fun say(text: String, undo: (() -> Unit)? = null) {
         toast = Toast(text, undo)
@@ -103,8 +112,8 @@ class Remote {
         }
 
     private fun shown(id: String, duration: Long) = Shown(
-        id, now.playing, now.buffering, now.position,
-        if (now.live) 0 else now.duration.takeIf { it > 0 } ?: duration, now.live, now.error
+        id, now.playing, now.buffering, 0,
+        if (now.live) 0 else duration.takeIf { it > 0 } ?: now.duration, now.live, now.error
     )
 
     // Moving about
@@ -148,7 +157,7 @@ class Remote {
     fun skip(shown: Shown, by: Long) = seek(shown, livePosition(shown) + by)
 
     fun livePosition(shown: Shown) =
-        if (shown.id == now.id) player?.currentPosition ?: shown.position else shown.position
+        if (shown.id == now.id) player?.currentPosition ?: 0 else shown.left
 
     /** Makes sure there is a queue, for the very first song. */
     private fun rememberShownSong() {

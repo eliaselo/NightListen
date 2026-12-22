@@ -26,6 +26,9 @@ object Playback {
     /** Decibels for each band of [EqualizerProcessor]. */
     val equalizer = MutableStateFlow(List(5) { 0 })
 
+    /** Finished, but left out for now. */
+    const val PITCH_CHANGER = false
+
     const val SKIP_MS = 10_000L
     private const val FADE_MS = 30_000f
 
