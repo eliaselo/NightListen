@@ -27,9 +27,10 @@ object Thumbnails {
         pictures = client.newBuilder().cache(Cache(File(context.cacheDir, "pictures"), KEPT_BYTES)).build()
     }
 
-    /** [url] is the video. Uses the network, and gives null when there is none. */
+    /** [url] is the video, or the picture itself. Uses the network, and gives null when there is none. */
     fun load(url: String): Bitmap? = try {
-        val address = "https://i.ytimg.com/vi/${url.substringAfter("v=")}/mqdefault.jpg"
+        val video = YouTubeLink.find(url)?.substringAfter("v=")
+        val address = if (video == null) url else "https://i.ytimg.com/vi/$video/mqdefault.jpg"
         pictures.newCall(okhttp3.Request.Builder().url(address).build()).execute().use {
             if (it.isSuccessful) BitmapFactory.decodeStream(it.body.byteStream()) else null
         }

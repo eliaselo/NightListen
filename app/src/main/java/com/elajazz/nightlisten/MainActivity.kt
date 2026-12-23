@@ -33,7 +33,11 @@ class MainActivity : ComponentActivity() {
     private val remote = Remote()
     private var connection: ListenableFuture<MediaController>? = null
     private var link by mutableStateOf(LinkState())
+    private val videoLists = VideoLists(lifecycleScope)
     private var waitingLink: String? = null
+
+    /** The last video asked for. */
+    private var wanted: String? = null
     private var openCount = 0
     private var addingBook by mutableStateOf(false)
     private var bookProblem by mutableStateOf<String?>(null)
@@ -72,6 +76,7 @@ class MainActivity : ComponentActivity() {
                     onAdd = { chooseSongs.launch(arrayOf("audio/*", "application/ogg")) },
                     adding,
                     link,
+                    videoLists,
                     onOpen = ::open,
                     addingBook = addingBook,
                     bookProblem = bookProblem,
@@ -156,9 +161,8 @@ class MainActivity : ComponentActivity() {
             return
         }
         val text = intent.getStringExtra(Intent.EXTRA_TEXT) ?: return
-        link = LinkState(YouTubeLink.find(text) ?: text)
         remote.tab = Tab.Video
-        open(link.text)
+        open(text)
     }
 
     private fun addBook(uri: Uri) {
@@ -197,8 +201,30 @@ class MainActivity : ComponentActivity() {
         remote.say("Open the phone settings and look for Text-to-speech.")
     }
 
+    /** A link to a video inside a playlist: the video plays now, and the playlist becomes the queue. */
+    private fun follow(url: String, list: String) {
+        lifecycleScope.launch {
+            VideoLists.read(list) { about, hits ->
+                if (wanted == url && hits.any { it.url == url }) {
+                    if (Store.data.videoQueue.source == list) remote.extendQueue(list, hits)
+                    else remote.setQueue(VideoQueue(about.name, list, hits))
+                    Store.edit { saved -> saved.copy(lists = listOf(about) + saved.lists.filter { it.url != list }) }
+                }
+            }
+        }
+    }
+
     private fun open(text: String) {
         val url = YouTubeLink.find(text)
+        val list = YouTubeLink.findList(text)
+        if (url == null && list != null) {
+            waitingLink = null
+            link = LinkState()
+            videoLists.show(VideoList(list, "", "", 0)) { remote.extendQueue(list, it) }
+            return
+        }
+        wanted = url
+        if (url != null && list != null) follow(url, list)
         if (url == null) {
             waitingLink = null
             link = link.copy(loading = false, problem = "That is not a YouTube video link.")

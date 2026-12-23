@@ -15,13 +15,25 @@ import kotlinx.coroutines.withContext
 import org.schabi.newpipe.extractor.InfoItem
 import org.schabi.newpipe.extractor.Page
 import org.schabi.newpipe.extractor.ServiceList
+import org.schabi.newpipe.extractor.playlist.PlaylistInfoItem
 import org.schabi.newpipe.extractor.search.SearchInfo
 import org.schabi.newpipe.extractor.services.youtube.linkHandler.YoutubeSearchQueryHandlerFactory
 import org.schabi.newpipe.extractor.stream.StreamInfoItem
 import org.schabi.newpipe.extractor.stream.StreamType
 
-/** A video that YouTube suggests for a search. [duration] is 0 for a live stream. */
-data class Hit(val url: String, val title: String, val author: String, val duration: Long, val about: String)
+/**
+ * A video that YouTube knows. [duration] is 0 for a live stream. When it has [videos], it is a
+ * playlist instead, and [picture] is where its picture is.
+ */
+data class Hit(
+    val url: String,
+    val title: String,
+    val author: String,
+    val duration: Long,
+    val about: String = "",
+    val videos: Long? = null,
+    val picture: String = ""
+)
 
 /** The search box of the Video tab. It stays as it was when the person comes back to it. */
 class VideoSearch(private val scope: CoroutineScope) {
@@ -42,6 +54,10 @@ class VideoSearch(private val scope: CoroutineScope) {
     var asked by mutableStateOf("")
         private set
     val showsResults get() = asked.isNotEmpty() && text == asked
+
+    /** Looks for playlists instead of videos. */
+    var lists by mutableStateOf(false)
+        private set
     private var next: Page? = null
     private var job: Job? = null
 
@@ -84,6 +100,12 @@ class VideoSearch(private val scope: CoroutineScope) {
         }
     }
 
+    fun look(forLists: Boolean) {
+        if (lists == forLists) return
+        lists = forLists
+        search(asked)
+    }
+
     fun more() {
         val page = next ?: return
         if (loading || problem != null) return
@@ -102,7 +124,7 @@ class VideoSearch(private val scope: CoroutineScope) {
     }
 
     private fun handler(words: String) = ServiceList.YouTube.searchQHFactory
-        .fromQuery(words, listOf(YoutubeSearchQueryHandlerFactory.VIDEOS), "")
+        .fromQuery(words, listOf(if (lists) YoutubeSearchQueryHandlerFactory.PLAYLISTS else YoutubeSearchQueryHandlerFactory.VIDEOS), "")
 
     private fun load(ask: () -> Pair<List<InfoItem>, Page?>) {
         job?.cancel()
@@ -111,7 +133,7 @@ class VideoSearch(private val scope: CoroutineScope) {
         job = scope.launch {
             try {
                 val (items, page) = withContext(Dispatchers.IO) { ask() }
-                hits = (hits + items.filterIsInstance<StreamInfoItem>().mapNotNull(::hit)).distinctBy { it.url }
+                hits = (hits + items.mapNotNull(::hit)).distinctBy { it.url }
                 next = page
             } catch (e: CancellationException) {
                 throw e
@@ -136,7 +158,20 @@ class VideoSearch(private val scope: CoroutineScope) {
     companion object {
         private const val MOST_REMEMBERED = 8
 
-        internal fun hit(item: StreamInfoItem): Hit? {
+        internal fun hit(item: InfoItem): Hit? = when (item) {
+            is StreamInfoItem -> video(item)
+            is PlaylistInfoItem -> YouTubeLink.findList(item.url)?.let {
+                val count = item.streamCount.coerceAtLeast(0)
+                val picture = item.thumbnails.maxByOrNull { image -> image.height }?.url.orEmpty()
+                Hit(it, item.name, item.uploaderName.orEmpty(), 0, countText(count), count, picture)
+            }
+            else -> null
+        }
+
+        internal fun countText(count: Long) =
+            if (count <= 0) "Playlist" else if (count == 1L) "Playlist, 1 video" else "Playlist, $count videos"
+
+        private fun video(item: StreamInfoItem): Hit? {
             val url = YouTubeLink.find(item.url) ?: return null
             val live = item.streamType == StreamType.LIVE_STREAM || item.streamType == StreamType.AUDIO_LIVE_STREAM
             val about = listOfNotNull(

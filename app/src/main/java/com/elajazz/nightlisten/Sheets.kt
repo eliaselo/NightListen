@@ -1,6 +1,8 @@
 package com.elajazz.nightlisten
 
+import android.media.MediaPlayer
 import android.os.SystemClock
+import android.util.Log
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -31,6 +33,8 @@ import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -49,6 +53,10 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import kotlin.math.roundToInt
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.channelFlow
+import kotlinx.coroutines.runInterruptible
 
 /** The panels that slide up from the bottom. */
 sealed interface Sheet {
@@ -57,6 +65,8 @@ sealed interface Sheet {
     data class VideoSpeed(val video: Video) : Sheet
     data class BookSpeed(val book: Book) : Sheet
     data class Chapters(val book: Book) : Sheet
+    data object Voices : Sheet
+    data object VideoQueue : Sheet
     data object Equalizer : Sheet
     data object SleepTimer : Sheet
     data object SongQueue : Sheet
@@ -68,7 +78,14 @@ sealed interface Sheet {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SheetHost(sheet: Sheet?, remote: Remote, open: (Sheet?) -> Unit, removeSong: (Song) -> Unit) {
+fun SheetHost(
+    sheet: Sheet?,
+    remote: Remote,
+    open: (Sheet?) -> Unit,
+    removeSong: (Song) -> Unit,
+    onOpen: (String) -> Unit,
+    onAddVoice: () -> Unit
+) {
     if (sheet == null) return
     val close = { open(null) }
     ModalBottomSheet(
@@ -125,6 +142,8 @@ fun SheetHost(sheet: Sheet?, remote: Remote, open: (Sheet?) -> Unit, removeSong:
                 }
 
                 is Sheet.Chapters -> ChaptersSheet(sheet.book, remote, close)
+                Sheet.Voices -> VoicesSheet(remote, close) { close(); onAddVoice() }
+                Sheet.VideoQueue -> VideoQueueSheet(remote, onOpen, close)
                 Sheet.Equalizer -> EqualizerSheet(remote, close)
                 Sheet.SleepTimer -> SleepSheet(remote, close)
                 Sheet.SongQueue -> QueueSheet(remote, close)
@@ -281,6 +300,82 @@ private fun ChaptersSheet(book: Book, remote: Remote, close: () -> Unit) {
             Option(chapter.title, i == now) {
                 remote.play(book, chapter.start)
                 close()
+            }
+        }
+    }
+}
+
+/** Every English voice on the phone. A tap chooses it and lets it speak. */
+@Composable
+private fun ColumnScope.VoicesSheet(remote: Remote, close: () -> Unit, onAddVoice: () -> Unit) {
+    var voices by remember { mutableStateOf(emptyList<Narrator>()) }
+    var looking by remember { mutableStateOf(true) }
+    val sample = remember { MediaPlayer() }
+    DisposableEffect(sample) { onDispose { sample.release() } }
+    LaunchedEffect(Unit) {
+        channelFlow {
+            runInterruptible(Dispatchers.IO) { Speaker.narrators { trySend(it) } }
+        }.catch { Log.w("NightListen", "Could not list the voices", it) }.collect { voices = voices + it }
+        looking = false
+    }
+    fun choose(voice: Narrator) {
+        remote.setVoice(voice.id)
+        // A book that is being read goes on in the new voice, and that is the best sample.
+        if (remote.bookIsIn && remote.now.playing) return
+        remote.player?.pause()
+        runCatching {
+            sample.reset()
+            sample.setDataSource(voice.sample.path)
+            sample.prepare()
+            sample.start()
+        }
+    }
+    val now = Store.data.voice
+    Title("Voice", close)
+    Note("Tap a voice to hear it. It then reads all your English books.", Modifier.padding(bottom = 8.dp))
+    Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
+        Option("The phone's own choice", now.isEmpty()) { remote.setVoice("") }
+        listOf(true to "Woman", false to "Man").forEach { (woman, name) ->
+            voices.filter { it.woman == woman }.forEachIndexed { i, voice ->
+                Option("$name ${i + 1}, ${voice.accent}", voice.id == now) { choose(voice) }
+            }
+        }
+        when {
+            looking -> Note("Listening to the voices on your phone…", Modifier.padding(vertical = 10.dp))
+            voices.isEmpty() -> Note("No other English voice was found on this phone.", Modifier.padding(vertical = 10.dp))
+        }
+        Spacer(Modifier.height(8.dp))
+        QuietButton("Get more voices", onClick = onAddVoice)
+        Note(
+            "Opens the voices of your phone. Download an English one there, then come back here.",
+            Modifier.padding(top = 6.dp)
+        )
+    }
+}
+
+@Composable
+private fun VideoQueueSheet(remote: Remote, onOpen: (String) -> Unit, close: () -> Unit) {
+    val queue = Store.data.videoQueue
+    val here = queue.indexOf(remote.clip?.url)
+    Title(queue.name.ifEmpty { "Queue" }, close)
+    if (queue.videos.isEmpty()) {
+        Note("Open a playlist, or press + beside a video in your search.")
+        return
+    }
+    Note("${here + 1} of ${queue.videos.size}", Modifier.padding(bottom = 6.dp))
+    LazyColumn(state = rememberLazyListState(here.coerceAtLeast(0))) {
+        itemsIndexed(queue.videos, key = { _, video -> video.url }) { i, video ->
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                HitRow(video, i == here, Modifier.weight(1f), 96.dp) {
+                    if (i == here) return@HitRow
+                    remote.step(i - here, onOpen)
+                    close()
+                }
+                if (i != here) {
+                    IconTap(R.drawable.ic_close, "Remove ${video.title}", size = 18.dp) { remote.unqueue(video) }
+                } else {
+                    Spacer(Modifier.size(48.dp))
+                }
             }
         }
     }

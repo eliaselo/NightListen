@@ -12,6 +12,7 @@ import androidx.media3.common.PlaybackParameters
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.session.MediaController
+import androidx.media3.session.SessionCommand
 import kotlin.math.roundToInt
 
 enum class Tab { Music, Video, Books }
@@ -167,6 +168,92 @@ class Remote {
         else {
             if (isIn(book)) player?.clearMediaItems()
             Store.edit { saved -> saved.withBook(book.id) { it.copy(piece = to) } }
+        }
+    }
+
+    /** Ten seconds, also into the next piece or the one before. */
+    fun skip(book: Book, forward: Boolean) {
+        if (isIn(book)) send(if (forward) PlaybackService.FORWARD else PlaybackService.BACK)
+        else move(book, piece(book) + if (forward) 1 else -1)
+    }
+
+    /** All books get this voice. One that is being read carries on with it. */
+    fun setVoice(id: String) {
+        if (Store.data.voice == id) return
+        Store.edit { it.copy(voice = id) }
+        book?.let { if (isIn(it)) move(it, piece(it)) }
+    }
+
+    @androidx.annotation.OptIn(UnstableApi::class)
+    private fun send(command: SessionCommand) {
+        (player as? MediaController)?.sendCustomCommand(command, Bundle.EMPTY)
+    }
+
+    // The queue of videos
+
+    /** Plays [from], with [videos] as the queue. */
+    fun playList(list: VideoList, videos: List<Hit>, from: Hit, openVideo: (String) -> Unit) {
+        Store.edit { saved ->
+            saved.copy(
+                videoQueue = VideoQueue(list.name, list.url, videos),
+                lists = listOf(list) + saved.lists.filter { it.url != list.url }
+            )
+        }
+        openVideo(from.url)
+    }
+
+    /** More of a long playlist has been read. */
+    @androidx.annotation.OptIn(UnstableApi::class)
+    fun extendQueue(source: String, videos: List<Hit>) {
+        val queue = Store.data.videoQueue
+        if (queue.source != source) return
+        val more = videos.filter { it.url !in queue }
+        if (more.isEmpty()) return
+        Store.edit { it.copy(videoQueue = queue.copy(videos = queue.videos + more)) }
+        send(PlaybackService.LINE_UP)
+    }
+
+    fun queueUp(video: Hit, openVideo: (String) -> Unit) {
+        val clip = clip ?: return openVideo(video.url)
+        val queue = Store.data.videoQueue
+        if (video.url in queue || video.url == clip.url) {
+            say("Already in the queue: ${video.title}.")
+            return
+        }
+        val before = if (clip.url in queue) queue
+        else VideoQueue(videos = listOf(Hit(clip.url, clip.title, clip.author, clip.duration)))
+        setQueue(before.copy(videos = before.videos + video))
+        say("Added to the queue: ${video.title}.")
+    }
+
+    fun unqueue(video: Hit) {
+        val before = Store.data.videoQueue
+        setQueue(before.copy(videos = before.videos.filter { it.url != video.url }))
+        say("Removed ${video.title}.") { setQueue(before) }
+    }
+
+    @androidx.annotation.OptIn(UnstableApi::class)
+    fun setQueue(queue: VideoQueue) {
+        Store.edit { it.copy(videoQueue = queue) }
+        send(PlaybackService.LINE_UP)
+    }
+
+    /** To the video [by] places further in the queue. */
+    fun step(by: Int, openVideo: (String) -> Unit) {
+        val queue = Store.data.videoQueue
+        val here = queue.indexOf(clip?.url)
+        val to = queue.videos.getOrNull(here + by) ?: return
+        if (here < 0) return
+        val p = player
+        // The one that is ready starts at once.
+        val ready = p != null && videoIsIn && p.currentMediaItemIndex + by in 0 until p.mediaItemCount &&
+            p.getMediaItemAt(p.currentMediaItemIndex + by).mediaId == to.url
+        if (p != null && ready) {
+            p.seekToDefaultPosition(p.currentMediaItemIndex + by)
+            if (p.playbackState == Player.STATE_IDLE) p.prepare()
+            p.play()
+        } else {
+            openVideo(to.url)
         }
     }
 

@@ -60,6 +60,10 @@ class PlaybackService : MediaSessionService() {
     private lateinit var player: ExoPlayer
     private lateinit var session: MediaSession
     private var opening: Job? = null
+    private var preparing: Job? = null
+
+    /** Videos of the queue that YouTube refused, such as private ones. */
+    private val refused = mutableSetOf<String>()
     private var loopEnd: PlayerMessage? = null
     private var failures = 0
     private var lastRenewal = -RENEWAL_GAP_MS
@@ -150,6 +154,13 @@ class PlaybackService : MediaSessionService() {
             if (reason == Player.MEDIA_ITEM_TRANSITION_REASON_REPEAT || mediaItem == null) return
             val loop = Playback.loop.value
             if (loop?.id == mediaItem.mediaId) watchLoopEnd(loop) else Playback.loop.value = null
+            if (Playback.isVideo(mediaItem.mediaId)) {
+                if (Store.data.videos.firstOrNull()?.url != mediaItem.mediaId) keep(mediaItem)
+                // The list may not change while the player is still telling about it.
+                scope.launch(Dispatchers.Main) { lineUp() }
+            } else {
+                preparing?.cancel()
+            }
             applyMemory(mediaItem.mediaId)
             stopAtEnd()
             saveQueue()
@@ -194,6 +205,7 @@ class PlaybackService : MediaSessionService() {
         override fun onPlaybackStateChanged(playbackState: Int) {
             if (playbackState == Player.STATE_ENDED && Playback.sleep.value == Sleep.EndOfSong) {
                 Playback.sleep.value = Sleep.Off
+                player.pause() // Or the next video would still follow
             }
         }
 
@@ -343,10 +355,30 @@ class PlaybackService : MediaSessionService() {
     }
 
     private fun skip(forward: Boolean) = when {
-        !Playback.isBook(player.currentMediaItem?.mediaId) ->
-            if (forward) player.seekForward() else player.seekBack()
-        forward -> player.seekToNextMediaItem()
-        else -> player.seekToPrevious() // First to the start of this piece, then to the one before
+        Playback.isBook(player.currentMediaItem?.mediaId) ->
+            skipInBook(if (forward) Playback.SKIP_MS else -Playback.SKIP_MS)
+        forward -> player.seekForward()
+        else -> player.seekBack()
+    }
+
+    /** Pieces are short, so ten seconds often end in the next one or the one before. */
+    private fun skipInBook(by: Long) {
+        val here = player.currentMediaItemIndex
+        val to = player.currentPosition + by
+        val length = lengthOfPiece(here)
+        when {
+            to < 0 && here > 0 -> player.seekTo(here - 1, (lengthOfPiece(here - 1) + to).coerceAtLeast(0))
+            to >= length && player.hasNextMediaItem() -> player.seekTo(here + 1, to - length)
+            else -> player.seekTo(to.coerceIn(0, length))
+        }
+    }
+
+    /** A guess, on the short side, for a piece that has not been spoken yet. */
+    private fun lengthOfPiece(index: Int): Long {
+        val known = player.currentTimeline.getWindow(index, Timeline.Window()).durationMs
+        if (known != C.TIME_UNSET) return known
+        val id = player.getMediaItemAt(index).mediaId
+        return Playback.bookOf(id)?.let(BookShelf::ready)?.guessedLength(Playback.pieceOf(id)) ?: 0
     }
 
     private fun watchLoopEnd(loop: Loop?) {
@@ -390,6 +422,11 @@ class PlaybackService : MediaSessionService() {
             .firstOrNull()?.responseCode
         val url = player.currentMediaItem?.mediaId
         val now = SystemClock.elapsedRealtime()
+        if (error.errorCode in BROKEN_VIDEO && player.hasNextMediaItem()) {
+            player.seekToNextMediaItem()
+            player.prepare()
+            return
+        }
         if (code !in EXPIRED_CODES || !Playback.isVideo(url)) return
         if (url == null || now - lastRenewal < RENEWAL_GAP_MS) return
         lastRenewal = now
@@ -413,24 +450,79 @@ class PlaybackService : MediaSessionService() {
         return MergingMediaSource(true, true, sound, sources.createMediaSource(picture))
     }
 
-    private suspend fun open(url: String): SessionResult = try {
-        opening?.cancel()
-        val found = withContext(Dispatchers.IO) { VideoFinder.find(url) }
-        save()
-        val about = found.sound.mediaMetadata
+    /** Puts a video first in the list of videos. */
+    private fun keep(item: MediaItem) {
+        val url = item.mediaId
+        val about = item.mediaMetadata
         Store.edit { saved ->
             val known = saved.videos.find { it.url == url }
             val video = Video(
                 url,
                 about.title?.toString().orEmpty(),
                 about.artist?.toString().orEmpty(),
-                found.duration,
+                about.durationMs ?: 0,
                 known?.position ?: 0,
                 known?.speed ?: 1f
             )
             saved.copy(videos = listOf(video) + saved.videos.filter { it.url != url })
         }
+    }
+
+    /**
+     * Finds the next video of the queue while this one plays. Then it follows at once, also when
+     * the phone is locked. The one before stays too, so that the lock screen can go back.
+     */
+    private fun lineUp() {
+        preparing?.cancel()
+        val url = player.currentMediaItem?.mediaId
+        if (!Playback.isVideo(url)) return
+        while (player.currentMediaItemIndex > 1) player.removeMediaItem(0)
+        val here = player.currentMediaItemIndex
+        val coming = Store.data.videoQueue.after(url).filter { it.url !in refused }
+        if (player.hasNextMediaItem()) {
+            if (player.getMediaItemAt(here + 1).mediaId == coming.firstOrNull()?.url) return
+            player.removeMediaItems(here + 1, player.mediaItemCount)
+        }
+        preparing = scope.launch {
+            for (video in coming.take(MOST_REFUSED)) {
+                val found = findPatiently(video.url) ?: continue
+                player.addMediaSource(source(found))
+                // This one may have ended in the meantime.
+                if (player.playbackState == Player.STATE_ENDED && player.playWhenReady) player.seekToNextMediaItem()
+                break
+            }
+        }
+    }
+
+    /** Tries again while there is no internet. Null for a video that cannot be played. */
+    private suspend fun findPatiently(url: String): Found? {
+        var wait = 5_000L
+        while (true) {
+            try {
+                return withContext(Dispatchers.IO) { VideoFinder.find(url) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: IOException) {
+                Log.w(TAG, "No answer for the next video", e)
+                delay(wait)
+                wait = (wait * 2).coerceAtMost(60_000)
+            } catch (e: Exception) {
+                Log.w(TAG, "Leaving out a video of the queue", e)
+                refused += url
+                return null
+            }
+        }
+    }
+
+    private suspend fun open(url: String): SessionResult = try {
+        opening?.cancel()
+        val found = withContext(Dispatchers.IO) { VideoFinder.find(url) }
+        save()
+        // Another video ends the queue.
+        if (url !in Store.data.videoQueue) Store.edit { it.copy(videoQueue = VideoQueue()) }
+        keep(found.sound)
         player.repeatMode = Player.REPEAT_MODE_OFF
+        player.shuffleModeEnabled = false
         player.setMediaSource(source(found))
         player.prepare()
         player.play()
@@ -459,7 +551,7 @@ class PlaybackService : MediaSessionService() {
                 .add(BACK)
                 .add(FORWARD)
             // Only NightListen's own screen may open new links.
-            if (controller.packageName == packageName) commands.add(OPEN).add(OPEN_BOOK)
+            if (controller.packageName == packageName) commands.add(OPEN).add(OPEN_BOOK).add(LINE_UP)
             return MediaSession.ConnectionResult.AcceptedResultBuilder(session)
                 .setAvailableSessionCommands(commands.build())
                 .build()
@@ -476,6 +568,7 @@ class PlaybackService : MediaSessionService() {
             when {
                 customCommand == BACK -> skip(forward = false)
                 customCommand == FORWARD -> skip(forward = true)
+                customCommand == LINE_UP -> lineUp()
                 customCommand == OPEN_BOOK && book != null ->
                     return@future openBook(book, args.getInt(EXTRA_PIECE))
                 customCommand == OPEN && url != null -> return@future open(url)
@@ -513,6 +606,9 @@ class PlaybackService : MediaSessionService() {
         val BACK = SessionCommand("com.elajazz.nightlisten.BACK", Bundle.EMPTY)
         val FORWARD = SessionCommand("com.elajazz.nightlisten.FORWARD", Bundle.EMPTY)
         val OPEN_BOOK = SessionCommand("com.elajazz.nightlisten.OPEN_BOOK", Bundle.EMPTY)
+
+        /** The queue of videos has changed. */
+        val LINE_UP = SessionCommand("com.elajazz.nightlisten.LINE_UP", Bundle.EMPTY)
         const val EXTRA_URL = "url"
         const val EXTRA_BOOK = "book"
         const val EXTRA_PIECE = "piece"
@@ -521,6 +617,11 @@ class PlaybackService : MediaSessionService() {
         private const val TAG = "NightListen"
         private const val SAVE_EVERY_MS = 10_000L
         private const val RENEWAL_GAP_MS = 30_000L
+        private const val MOST_REFUSED = 5
+
+        /** Damaged, or of a kind this phone cannot play. */
+        private val BROKEN_VIDEO =
+            PlaybackException.ERROR_CODE_PARSING_CONTAINER_MALFORMED..PlaybackException.ERROR_CODE_DECODING_RESOURCES_RECLAIMED
         private val EXPIRED_CODES = setOf(403, 404, 410)
     }
 }

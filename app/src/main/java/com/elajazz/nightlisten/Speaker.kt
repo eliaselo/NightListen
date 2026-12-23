@@ -6,6 +6,7 @@ import android.net.Uri
 import android.os.Bundle
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
+import android.util.Log
 import androidx.core.net.toUri
 import java.io.File
 import java.io.IOException
@@ -30,11 +31,16 @@ object Speaker {
 
     private const val GOOGLE = "com.google.android.tts"
     private const val KEPT_FILES = 12
+    private const val SAMPLE = "Good evening. Shall I read to you for a while?"
     private const val START_SECONDS = 15L
     private const val PIECE_SECONDS = 180L
     private lateinit var context: Context
     private lateinit var folder: File
     private var voice: TextToSpeech? = null
+
+    /** The choice that [voice] was made for. */
+    private var chosen = ""
+    private val listening = Any()
 
     /** An English voice was looked for and not found. The screen explains what to do. */
     val missing = MutableStateFlow(false)
@@ -49,7 +55,8 @@ object Speaker {
     fun sound(uri: Uri): Uri {
         val book = uri.host.orEmpty()
         val number = uri.lastPathSegment.orEmpty().toInt()
-        val file = File(folder, "$book-$number.wav")
+        val choice = Store.data.voice
+        val file = File(folder, "$book-$number-${Integer.toHexString(choice.hashCode())}.wav")
         if (!file.exists()) speak(BookShelf.text(book).pieces[number], file)
         file.setLastModified(System.currentTimeMillis())
         folder.listFiles().orEmpty().sortedByDescending { it.lastModified() }.drop(KEPT_FILES).forEach { it.delete() }
@@ -65,37 +72,46 @@ object Speaker {
             return
         }
         val voice = english() ?: throw NoVoice(Speech.English)
+        try {
+            write(voice, text, partial, file.name)
+        } catch (e: IOException) {
+            // The voice app may have been updated or stopped, so connect again next time.
+            if (e !is InterruptedIOException) {
+                voice.shutdown()
+                this.voice = null
+            }
+            throw e
+        }
+        if (!partial.renameTo(file)) throw IOException("Could not keep the sound")
+    }
+
+    /** Waits until [voice] has spoken [text] into [file]. */
+    private fun write(voice: TextToSpeech, text: String, file: File, name: String) {
         val done = CompletableFuture<Unit>()
         voice.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
             override fun onStart(id: String?) = Unit
             override fun onDone(id: String?) {
-                if (id == file.name) done.complete(Unit)
+                if (id == name) done.complete(Unit)
             }
 
             @Deprecated("Still called by old voices")
             override fun onError(id: String?) = onError(id, TextToSpeech.ERROR)
             override fun onError(id: String?, code: Int) {
-                if (id == file.name) done.completeExceptionally(IOException("The voice failed ($code)"))
+                if (id == name) done.completeExceptionally(IOException("The voice failed ($code)"))
             }
         })
         try {
-            if (voice.synthesizeToFile(text, Bundle(), partial, file.name) != TextToSpeech.SUCCESS) {
+            if (voice.synthesizeToFile(text, Bundle(), file, name) != TextToSpeech.SUCCESS) {
                 throw IOException("The voice did not start")
             }
             done.get(PIECE_SECONDS, TimeUnit.SECONDS)
-            if (!partial.renameTo(file)) throw IOException("Could not keep the sound")
         } catch (e: InterruptedException) {
             voice.stop()
             throw InterruptedIOException().initCause(e)
-        } catch (e: Exception) {
-            // The voice app may have been updated or stopped, so connect again next time.
-            voice.shutdown()
-            this.voice = null
-            throw when (e) {
-                is ExecutionException -> IOException(e.cause)
-                is TimeoutException -> IOException("The voice took too long", e)
-                else -> e
-            }
+        } catch (e: ExecutionException) {
+            throw IOException(e.cause)
+        } catch (e: TimeoutException) {
+            throw IOException("The voice took too long", e)
         }
     }
 
@@ -105,9 +121,69 @@ object Speaker {
         english()
     }
 
-    /** The voice chosen in the phone's settings, or another one when that does not know the language. */
+    /**
+     * Lets every English voice on the phone speak a sentence, and tells [onFound] about each. Takes
+     * some seconds the first time. Never runs on the main thread.
+     */
+    fun narrators(onFound: (Narrator) -> Unit): Unit = synchronized(listening) {
+        val samples = File(context.cacheDir, "samples").apply { mkdirs() }
+        val first = connect(null) ?: return
+        val engines = first.engines.map { it.name }.sortedByDescending { it == first.defaultEngine }
+        first.shutdown()
+        val heard = mutableSetOf<Int>()
+        for (engine in engines) {
+            val voice = connect(engine) ?: continue
+            try {
+                for (each in voice.englishVoices()) {
+                    val id = Narrator.id(engine, each.name)
+                    val file = File(samples, "${Integer.toHexString(id.hashCode())}.wav")
+                    try {
+                        if (!file.exists()) {
+                            if (voice.setVoice(each) != TextToSpeech.SUCCESS) continue
+                            val partial = File(samples, "partial.wav")
+                            write(voice, SAMPLE, partial, file.name)
+                            partial.renameTo(file)
+                        }
+                        // Some voices are there twice, under two names.
+                        if (!heard.add(file.readBytes().contentHashCode())) continue
+                        val woman = Narrator.isWoman(file) ?: continue
+                        onFound(Narrator(id, woman, each.accent(), file))
+                    } catch (e: InterruptedIOException) {
+                        throw e
+                    } catch (e: IOException) {
+                        Log.w("NightListen", "The voice $id does not work", e)
+                    }
+                }
+            } finally {
+                voice.shutdown()
+            }
+        }
+    }
+
+    /** The voice the person chose, if the phone still has it. */
+    private fun chosenVoice(): TextToSpeech? {
+        val name = Narrator.voiceOf(chosen).ifEmpty { return null }
+        val engine = connect(Narrator.engineOf(chosen)) ?: return null
+        val wanted = runCatching { engine.voices }.getOrNull()?.find { it.name == name }
+        if (wanted != null && engine.setVoice(wanted) == TextToSpeech.SUCCESS) return engine
+        engine.shutdown()
+        return null
+    }
+
+    /** The chosen voice, else the one in the phone's settings, or another when that does not know the language. */
     private fun english(): TextToSpeech? {
+        val choice = Store.data.voice
+        if (choice != chosen) {
+            voice?.shutdown()
+            voice = null
+            chosen = choice
+        }
         voice?.let { return it }
+        chosenVoice()?.let {
+            missing.value = false
+            voice = it
+            return it
+        }
         val locale = Locale.getDefault().takeIf { it.language == "en" } ?: Locale.US
         val first = connect(null)
         val others = first?.engines.orEmpty().map { it.name }.filter { it != first?.defaultEngine }

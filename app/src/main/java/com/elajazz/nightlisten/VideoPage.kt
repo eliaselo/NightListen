@@ -65,6 +65,7 @@ fun VideoPage(
     remote: Remote,
     list: LazyListState,
     search: VideoSearch,
+    lists: VideoLists,
     link: LinkState,
     onOpen: (String) -> Unit,
     open: (Sheet) -> Unit,
@@ -73,9 +74,18 @@ fun VideoPage(
     val scope = rememberCoroutineScope()
     val watch = { url: String ->
         search.open = false
+        lists.close()
         onOpen(url)
         scope.launch { list.scrollToItem(0) }
         Unit
+    }
+    val show = { list: VideoList -> lists.show(list) { remote.extendQueue(list.url, it) } }
+    lists.shown?.let { list ->
+        BackHandler { lists.close() }
+        ListPage(list, lists, remote.clip?.url, { show(list) }) { videos, from ->
+            remote.playList(list, videos, from, watch)
+        }
+        return@Column
     }
     SearchBox(search, watch)
     val message = link.problem ?: "Finding the video…".takeIf { link.loading }
@@ -87,11 +97,13 @@ fun VideoPage(
         )
     }
     if (search.open) {
-        SearchPage(search, remote.clip?.url, watch)
+        SearchPage(search, remote.clip?.url, watch, { remote.queueUp(it, watch) }) {
+            show(VideoList(it.url, it.title, it.author, it.videos ?: 0, it.picture))
+        }
         return@Column
     }
     val videos = Store.data.videos
-    val more = search.hits.filter { it.url != remote.clip?.url }.take(4)
+    val more = search.hits.filter { it.videos == null && it.url != remote.clip?.url }.take(4)
     LazyColumn(Modifier.fillMaxSize(), list, PaddingValues(top = 10.dp, bottom = 20.dp)) {
         item {
             val clip = remote.clip
@@ -111,7 +123,23 @@ fun VideoPage(
         }
         if (more.isNotEmpty()) {
             item { Heading("More from your search") }
-            items(more) { HitRow(it, false) { watch(it.url) } }
+            items(more) { QueueableRow(it, false, { remote.queueUp(it, watch) }) { watch(it.url) } }
+        }
+        val saved = Store.data.lists
+        if (saved.isNotEmpty()) item { Heading("My playlists") }
+        items(saved) { list ->
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                val hit = Hit(
+                    list.url, list.name, list.author, 0,
+                    VideoSearch.countText(list.count), list.count, list.picture
+                )
+                HitRow(hit, list.url == Store.data.videoQueue.source, Modifier.weight(1f), 104.dp) { show(list) }
+                IconTap(R.drawable.ic_close, "Remove ${list.name}", size = 18.dp) {
+                    val before = Store.data.lists
+                    Store.edit { it.copy(lists = it.lists - list) }
+                    remote.say("Removed ${list.name}.") { Store.edit { it.copy(lists = before) } }
+                }
+            }
         }
         if (videos.isNotEmpty()) item { Heading("My videos") }
         items(videos) { video ->
@@ -160,27 +188,32 @@ private fun SearchBox(search: VideoSearch, watch: (String) -> Unit) {
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search)
     ) {
         focus.clearFocus()
-        val link = YouTubeLink.find(search.text)
-        if (link != null) watch(link) else search.search(search.text)
+        if (isLink(search.text)) watch(search.text) else search.search(search.text)
     }
 }
 
 @Composable
-private fun SearchPage(search: VideoSearch, current: String?, watch: (String) -> Unit) {
+private fun SearchPage(
+    search: VideoSearch,
+    current: String?,
+    watch: (String) -> Unit,
+    queueUp: (Hit) -> Unit,
+    showList: (Hit) -> Unit
+) {
     val focus = LocalFocusManager.current
     val find = { words: String ->
         focus.clearFocus()
         search.search(words)
     }
     if (search.showsResults) {
-        Results(search, current, watch)
+        Results(search, current, watch, queueUp, showList)
         return
     }
-    val link = YouTubeLink.find(search.text)
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(vertical = 6.dp)) {
         when {
-            link != null -> item {
-                Idea("Watch this link", R.drawable.ic_play, Night.Gold, { focus.clearFocus(); watch(link) })
+            isLink(search.text) -> item {
+                val about = if (YouTubeLink.find(search.text) == null) "Open this playlist" else "Watch this link"
+                Idea(about, R.drawable.ic_play, Night.Gold, { focus.clearFocus(); watch(search.text) })
             }
             search.text.isBlank() -> items(Store.data.searches) { words ->
                 Idea(words, R.drawable.ic_clock, Night.Muted, { find(words) }) {
@@ -215,7 +248,13 @@ private fun Idea(text: String, icon: Int, tint: Color, onClick: () -> Unit, onFo
 }
 
 @Composable
-private fun Results(search: VideoSearch, current: String?, watch: (String) -> Unit) {
+private fun Results(
+    search: VideoSearch,
+    current: String?,
+    watch: (String) -> Unit,
+    queueUp: (Hit) -> Unit,
+    showList: (Hit) -> Unit
+) {
     val list = rememberLazyListState()
     LaunchedEffect(list, search) {
         // Ask for more just before the end comes into view.
@@ -223,7 +262,16 @@ private fun Results(search: VideoSearch, current: String?, watch: (String) -> Un
             .collect { near -> if (near && search.hits.isNotEmpty()) search.more() }
     }
     LazyColumn(Modifier.fillMaxSize(), list, PaddingValues(vertical = 6.dp)) {
-        items(search.hits, key = { it.url }) { HitRow(it, it.url == current) { watch(it.url) } }
+        item {
+            Row(Modifier.padding(bottom = 4.dp), Arrangement.spacedBy(8.dp)) {
+                Chip("Videos", !search.lists) { search.look(forLists = false) }
+                Chip("Playlists", search.lists) { search.look(forLists = true) }
+            }
+        }
+        items(search.hits, key = { it.url }) {
+            if (it.videos != null) HitRow(it, false) { showList(it) }
+            else QueueableRow(it, it.url == current, { queueUp(it) }) { watch(it.url) }
+        }
         item {
             val problem = search.problem
             when {
@@ -234,14 +282,72 @@ private fun Results(search: VideoSearch, current: String?, watch: (String) -> Un
                     Note(problem, color = Night.Error)
                     QuietButton("Try again", onClick = search::again)
                 }
-                search.hits.isEmpty() -> Note("No videos found.", Modifier.padding(4.dp, 20.dp))
+                search.hits.isEmpty() -> Note(if (search.lists) "No playlists found." else "No videos found.", Modifier.padding(4.dp, 20.dp))
             }
         }
     }
 }
 
+private fun isLink(text: String) = YouTubeLink.find(text) != null || YouTubeLink.findList(text) != null
+
+/** The videos of a playlist. */
 @Composable
-private fun HitRow(
+private fun ListPage(
+    list: VideoList,
+    lists: VideoLists,
+    current: String?,
+    onAgain: () -> Unit,
+    play: (List<Hit>, Hit) -> Unit
+) = LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(top = 6.dp, bottom = 20.dp)) {
+    val hits = lists.hits
+    item {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            IconTap(R.drawable.ic_arrow_back, "Close the playlist", tint = Night.Gold, onClick = lists::close)
+            Column(Modifier.weight(1f).padding(start = 4.dp)) {
+                Text(
+                    list.name.ifEmpty { "Playlist" }, Modifier.semantics { heading() },
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                    style = MaterialTheme.typography.titleLarge
+                )
+                val count = if (list.count > 0) "${list.count} videos" else null
+                Note(listOfNotNull(list.author.ifBlank { null }, count).joinToString(" · "), lines = 1)
+            }
+        }
+        if (hits.isNotEmpty()) {
+            Row(Modifier.padding(vertical = 10.dp), Arrangement.spacedBy(8.dp)) {
+                QuietButton("Play all", R.drawable.ic_play, Modifier.weight(1f)) { play(hits, hits.first()) }
+                QuietButton("Shuffle", R.drawable.ic_shuffle, Modifier.weight(1f)) {
+                    hits.shuffled().let { play(it, it.first()) }
+                }
+            }
+        }
+    }
+    items(hits, key = { it.url }) { HitRow(it, it.url == current) { play(hits, it) } }
+    item {
+        val problem = lists.problem
+        when {
+            lists.loading -> Box(Modifier.fillMaxWidth().padding(24.dp), Alignment.Center) {
+                CircularProgressIndicator()
+            }
+            problem != null -> Column(Modifier.padding(4.dp, 20.dp), Arrangement.spacedBy(12.dp)) {
+                Note(problem, color = Night.Error, lines = 6)
+                QuietButton("Try again", onClick = onAgain)
+            }
+        }
+    }
+}
+
+/** A video with a button that puts it at the end of the queue. */
+@Composable
+private fun QueueableRow(hit: Hit, current: Boolean, onQueue: () -> Unit, onClick: () -> Unit) =
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        HitRow(hit, current, Modifier.weight(1f), 124.dp, onClick)
+        IconTap(R.drawable.ic_plus, "Add ${hit.title} to the queue", size = 20.dp, onClick = onQueue)
+    }
+
+@Composable
+fun HitRow(
     hit: Hit,
     current: Boolean,
     modifier: Modifier = Modifier,
@@ -251,7 +357,7 @@ private fun HitRow(
     modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick).padding(vertical = 9.dp),
     Arrangement.spacedBy(12.dp)
 ) {
-    Thumbnail(hit.url, hit.duration, width)
+    Thumbnail(hit.picture.ifEmpty { hit.url }, hit.duration.takeIf { hit.videos == null }, width)
     Column(Modifier.weight(1f), Arrangement.spacedBy(3.dp)) {
         Text(
             hit.title,
@@ -307,18 +413,36 @@ private fun VideoCard(
     if (shown.error) {
         Note("The video stopped. Press Play to try again.", color = Night.Error)
     }
+    val queue = Store.data.videoQueue
+    val here = queue.indexOf(clip.url)
+    fun edge(more: Boolean) = if (more) Night.Icon else Night.Divider
     Row(
         controls.fillMaxWidth().padding(top = 8.dp, bottom = 14.dp),
-        Arrangement.spacedBy(30.dp, Alignment.CenterHorizontally),
+        if (here >= 0) Arrangement.SpaceEvenly else Arrangement.spacedBy(30.dp, Alignment.CenterHorizontally),
         Alignment.CenterVertically
     ) {
+        if (here >= 0) {
+            IconTap(R.drawable.ic_previous, "Previous video", tint = edge(here > 0)) { remote.step(-1, onOpen) }
+        }
         Skip(forward = false) { remote.skip(shown, -Playback.SKIP_MS) }
         PlayButton(shown.playing, 72.dp) { remote.toggle(shown, onOpen) }
         Skip(forward = true) { remote.skip(shown, Playback.SKIP_MS) }
+        if (here >= 0) {
+            IconTap(R.drawable.ic_next, "Next video", tint = edge(here < queue.videos.lastIndex)) {
+                remote.step(1, onOpen)
+            }
+        }
     }
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         SpeedButton(clip.speed, Modifier.weight(1f)) { open(Sheet.VideoSpeed(clip)) }
         SleepButton(Modifier.weight(1f), open)
+    }
+    if (here >= 0) {
+        Box(Modifier.padding(top = 8.dp)) {
+            Extra("Queue, ${here + 1} of ${queue.videos.size}", R.drawable.ic_queue, false, Modifier.fillMaxWidth()) {
+                open(Sheet.VideoQueue)
+            }
+        }
     }
 }
 

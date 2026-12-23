@@ -37,6 +37,7 @@ object VideoFinder {
         val metadata = MediaMetadata.Builder()
             .setTitle(info.name)
             .setArtist(info.uploaderName)
+            .setDurationMs(info.duration.coerceAtLeast(0) * 1000)
             .setArtworkUri(info.thumbnails.maxByOrNull { it.height }?.url?.toUri())
             .build()
         val item = MediaItem.Builder().setMediaId(url).setMediaMetadata(metadata)

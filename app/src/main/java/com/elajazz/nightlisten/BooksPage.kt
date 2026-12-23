@@ -204,19 +204,26 @@ private fun BookCard(
     }
     Row(
         controls.fillMaxWidth().padding(top = 8.dp, bottom = 14.dp),
-        Arrangement.spacedBy(30.dp, Alignment.CenterHorizontally),
+        Arrangement.SpaceEvenly,
         Alignment.CenterVertically
     ) {
         IconTap(R.drawable.ic_previous, "Back a few sentences") { remote.move(book, piece - 1) }
+        Skip(forward = false) { remote.skip(book, forward = false) }
         PlayButton(playing, 72.dp) { remote.toggle(book) }
+        Skip(forward = true) { remote.skip(book, forward = true) }
         IconTap(R.drawable.ic_next, "Forward a few sentences") { remote.move(book, piece + 1) }
     }
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         SpeedButton(book.speed, Modifier.weight(1f)) { open(Sheet.BookSpeed(book)) }
         SleepButton(Modifier.weight(1f), open)
     }
-    Box(Modifier.padding(top = 8.dp)) {
-        Extra(if (text?.pages == true) "Pages" else "Chapters", R.drawable.ic_queue, false, Modifier.fillMaxWidth()) {
+    Row(Modifier.padding(top = 8.dp), Arrangement.spacedBy(8.dp)) {
+        if (text?.speech != Speech.Amharic) {
+            Extra("Voice", R.drawable.ic_voice, Store.data.voice.isNotEmpty(), Modifier.weight(1f)) {
+                open(Sheet.Voices)
+            }
+        }
+        Extra(if (text?.pages == true) "Pages" else "Chapters", R.drawable.ic_queue, false, Modifier.weight(1f)) {
             open(Sheet.Chapters(book))
         }
     }

@@ -47,6 +47,18 @@ data class Book(
     val speed: Float = 1f
 )
 
+/** YouTube videos that play one after the other. [source] is the playlist they came from, if any. */
+data class VideoQueue(val name: String = "", val source: String = "", val videos: List<Hit> = emptyList()) {
+    fun indexOf(url: String?) = videos.indexOfFirst { it.url == url }
+    operator fun contains(url: String?) = indexOf(url) >= 0
+
+    /** Everything that comes after [url]. Nothing, when it is not in the queue. */
+    fun after(url: String?) = indexOf(url).let { if (it < 0) emptyList() else videos.drop(it + 1) }
+}
+
+/** A YouTube playlist that was played before. */
+data class VideoList(val url: String, val name: String, val author: String, val count: Long, val picture: String = "")
+
 data class Queue(
     val ids: List<String> = emptyList(),
     val index: Int = 0,
@@ -66,7 +78,11 @@ data class Saved(
     val tipShown: Boolean = false,
     val books: List<Book> = emptyList(),
     /** The last things searched for on YouTube, newest first. */
-    val searches: List<String> = emptyList()
+    val searches: List<String> = emptyList(),
+    /** The [Narrator] for all books. Empty for the phone's own choice. */
+    val voice: String = "",
+    val videoQueue: VideoQueue = VideoQueue(),
+    val lists: List<VideoList> = emptyList()
 ) {
     fun notes(id: String?) = songs[id] ?: SongNotes()
 
@@ -161,6 +177,16 @@ object Store {
                 .put("pieces", it.pieces).put("piece", it.piece).put("speed", it.speed.toDouble())
         }))
         .put("searches", JSONArray(saved.searches))
+        .put("voice", saved.voice)
+        .put("videoQueue", JSONObject().put("name", saved.videoQueue.name).put("source", saved.videoQueue.source)
+            .put("videos", JSONArray(saved.videoQueue.videos.map {
+                JSONObject().put("url", it.url).put("title", it.title).put("author", it.author)
+                    .put("duration", it.duration)
+            })))
+        .put("lists", JSONArray(saved.lists.map {
+            JSONObject().put("url", it.url).put("name", it.name).put("author", it.author)
+                .put("count", it.count).put("picture", it.picture)
+        }))
         .toString()
 
     internal fun read(text: String): Saved {
@@ -205,7 +231,20 @@ object Store {
                     it.getInt("pieces"), it.getInt("piece"), it.getDouble("speed").toFloat()
                 )
             },
-            searches = json.optJSONArray("searches")?.strings().orEmpty()
+            searches = json.optJSONArray("searches")?.strings().orEmpty(),
+            // Not there in files from before 0.5.0
+            voice = json.optString("voice"),
+            videoQueue = json.optJSONObject("videoQueue")?.let { q ->
+                VideoQueue(q.getString("name"), q.getString("source"), q.getJSONArray("videos").objects().map {
+                    Hit(it.getString("url"), it.getString("title"), it.getString("author"), it.getLong("duration"))
+                })
+            } ?: VideoQueue(),
+            lists = json.optJSONArray("lists")?.objects().orEmpty().map {
+                VideoList(
+                    it.getString("url"), it.getString("name"), it.getString("author"),
+                    it.getLong("count"), it.getString("picture")
+                )
+            }
         )
     }
 

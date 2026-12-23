@@ -60,6 +60,7 @@ fun NightScreen(
     onAdd: () -> Unit,
     adding: Boolean,
     link: LinkState,
+    videoLists: VideoLists,
     onOpen: (String) -> Unit,
     addingBook: Boolean,
     bookProblem: String?,
@@ -108,7 +109,7 @@ fun NightScreen(
                     when (remote.tab) {
                         Tab.Music ->
                             MusicPage(remote, music, mayRead, onAllow, onAdd, adding, { sheet = it }, controls)
-                        Tab.Video -> VideoPage(remote, video, search, link, onOpen, { sheet = it }, controls)
+                        Tab.Video -> VideoPage(remote, video, search, videoLists, link, onOpen, { sheet = it }, controls)
                         Tab.Books -> BooksPage(
                             remote, books, addingBook, bookProblem, onAddBook, onAddVoice, { sheet = it }, controls
                         )
@@ -118,11 +119,14 @@ fun NightScreen(
                 val scrolled by remember(list) {
                     derivedStateOf { list.firstVisibleItemIndex > 0 || controlsBottom < listTop + 20 }
                 }
-                val away = remote.tab != home || scrolled || remote.tab == Tab.Video && search.open
+                val away = remote.tab != home || scrolled || remote.tab == Tab.Video && (search.open || videoLists.shown != null)
                 if (remote.now.id != null && away) {
                     MiniPlayer(remote, home, onOpen) {
                         remote.tab = home
-                        if (home == Tab.Video) search.open = false
+                        if (home == Tab.Video) {
+                            search.open = false
+                            videoLists.close()
+                        }
                         scope.launch { lists.getValue(home).scrollToItem(0) }
                     }
                 }
@@ -132,7 +136,7 @@ fun NightScreen(
             remote.toast?.let { Message(it, Modifier.align(Alignment.BottomCenter)) { remote.toast = null } }
         }
     }
-    SheetHost(sheet, remote, { sheet = it }, onRemove)
+    SheetHost(sheet, remote, { sheet = it }, onRemove, onOpen, onAddVoice)
 }
 
 @Composable

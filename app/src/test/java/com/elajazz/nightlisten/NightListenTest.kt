@@ -65,7 +65,10 @@ class NightListenTest {
             videos = listOf(Video(watch, "Title", "Author", 5, 3, 1.5f)),
             queue = Queue(listOf("x", "y"), 1, 42, shuffle = true, repeatSong = true),
             equalizer = listOf(3, 1, -1, 2, 3),
-            tipShown = true
+            tipShown = true,
+            voice = "engine|en-us-x",
+            videoQueue = VideoQueue("Worship", "list", listOf(Hit(watch, "One", "Choir", 7), Hit("u2", "Two", "", 0))),
+            lists = listOf(VideoList("list", "Worship", "Choir", 24, "picture"))
         )
         assertEquals(saved, Store.read(Store.write(saved)))
         assertEquals(Saved(), Store.read(Store.write(Saved())))

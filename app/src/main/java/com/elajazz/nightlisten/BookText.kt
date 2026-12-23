@@ -55,6 +55,9 @@ class BookText(
         return (left * 1000L / perSecond / speed).toLong()
     }
 
+    fun guessedLength(piece: Int): Long =
+        (lettersBefore[piece + 1] - lettersBefore[piece]) * 800L / if (speech == Speech.Amharic) 9 else 15
+
     /** One line for each thing. No piece has a line break in it. */
     fun write(file: File) = file.bufferedWriter().use { out ->
         fun line(kind: Char, text: String) = out.append(kind).append(oneLine(text)).append('\n')
