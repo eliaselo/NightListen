@@ -409,7 +409,12 @@ private fun VideoCard(
         style = MaterialTheme.typography.titleLarge.copy(fontSize = 21.sp, lineHeight = 26.sp)
     )
     Note(clip.author, lines = 1)
-    if (shown.duration > 0) Times(shown.duration, position)
+    if (shown.duration > 0) {
+        SeekBar("Position bar", { remote.position(shown) }, 0..shown.duration, null, preview, onDrag = { preview = it }) {
+            remote.seek(shown, it)
+        }
+        Ends(clock(position()), clock(shown.duration))
+    }
     if (shown.error) {
         Note("The video stopped. Press Play to try again.", color = Night.Error)
     }

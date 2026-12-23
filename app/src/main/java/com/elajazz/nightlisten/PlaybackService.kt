@@ -354,23 +354,25 @@ class PlaybackService : MediaSessionService() {
             (text == null || text.endsChapter(Playback.pieceOf(id)))
     }
 
-    private fun skip(forward: Boolean) = when {
-        Playback.isBook(player.currentMediaItem?.mediaId) ->
-            skipInBook(if (forward) Playback.SKIP_MS else -Playback.SKIP_MS)
+    /** Only in a book it can be more or less than ten seconds. */
+    private fun skip(forward: Boolean, by: Long = Playback.SKIP_MS) = when {
+        Playback.isBook(player.currentMediaItem?.mediaId) -> skipInBook(if (forward) by else -by)
         forward -> player.seekForward()
         else -> player.seekBack()
     }
 
     /** Pieces are short, so ten seconds often end in the next one or the one before. */
     private fun skipInBook(by: Long) {
-        val here = player.currentMediaItemIndex
-        val to = player.currentPosition + by
-        val length = lengthOfPiece(here)
-        when {
-            to < 0 && here > 0 -> player.seekTo(here - 1, (lengthOfPiece(here - 1) + to).coerceAtLeast(0))
-            to >= length && player.hasNextMediaItem() -> player.seekTo(here + 1, to - length)
-            else -> player.seekTo(to.coerceIn(0, length))
+        var piece = player.currentMediaItemIndex
+        var to = player.currentPosition + by
+        while (to < 0 && piece > 0) to += lengthOfPiece(--piece)
+        while (piece < player.mediaItemCount - 1) {
+            val length = lengthOfPiece(piece)
+            if (to < length) break
+            to -= length
+            piece++
         }
+        player.seekTo(piece, to.coerceIn(0, lengthOfPiece(piece)))
     }
 
     /** A guess, on the short side, for a piece that has not been spoken yet. */
@@ -566,8 +568,8 @@ class PlaybackService : MediaSessionService() {
             val url = args.getString(EXTRA_URL)
             val book = args.getString(EXTRA_BOOK)
             when {
-                customCommand == BACK -> skip(forward = false)
-                customCommand == FORWARD -> skip(forward = true)
+                customCommand == BACK -> skip(forward = false, args.getLong(EXTRA_BY, Playback.SKIP_MS))
+                customCommand == FORWARD -> skip(forward = true, args.getLong(EXTRA_BY, Playback.SKIP_MS))
                 customCommand == LINE_UP -> lineUp()
                 customCommand == OPEN_BOOK && book != null ->
                     return@future openBook(book, args.getInt(EXTRA_PIECE))
@@ -612,6 +614,7 @@ class PlaybackService : MediaSessionService() {
         const val EXTRA_URL = "url"
         const val EXTRA_BOOK = "book"
         const val EXTRA_PIECE = "piece"
+        const val EXTRA_BY = "by"
         private const val PIECES_AHEAD = 2
         const val EXTRA_MESSAGE = "message"
         private const val TAG = "NightListen"

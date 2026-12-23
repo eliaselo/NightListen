@@ -278,7 +278,10 @@ private fun MusicCard(
     Titles(song.title, song.artist, changesText(notes)) {
         Heart(notes.favourite, song.title) { toggleFavourite(song) }
     }
-    Times(shown.duration, position)
+    SeekBar("Position bar", { remote.position(shown) }, 0..shown.duration, loop, preview, onDrag = { preview = it }) {
+        remote.seek(shown, it)
+    }
+    Ends(clock(position()), clock(shown.duration))
     if (shown.error) {
         Note("This file cannot be played.", Modifier.align(Alignment.CenterHorizontally), Night.Error, 1)
     }

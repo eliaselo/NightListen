@@ -50,10 +50,15 @@ class BookText(
 
     /** A guess, because the sound is made only when it is needed. */
     fun millisecondsLeft(piece: Int, speed: Float): Long {
-        val left = lettersBefore.last() - lettersBefore[piece.coerceIn(0, pieces.size)]
-        val perSecond = if (speech == Speech.Amharic) 9 else 15
-        return (left * 1000L / perSecond / speed).toLong()
+        return ((millisecondsBefore(pieces.size) - millisecondsBefore(piece)) / speed).toLong()
     }
+
+    fun millisecondsBefore(piece: Int): Long =
+        lettersBefore[piece.coerceIn(0, pieces.size)] * 1000L / if (speech == Speech.Amharic) 9 else 15
+
+    /** The piece that is read at this time. */
+    fun pieceAt(milliseconds: Long): Int =
+        pieces.indices.lastOrNull { millisecondsBefore(it) <= milliseconds } ?: 0
 
     fun guessedLength(piece: Int): Long =
         (lettersBefore[piece + 1] - lettersBefore[piece]) * 800L / if (speech == Speech.Amharic) 9 else 15

@@ -342,6 +342,8 @@ fun SeekBar(
     loop: Loop? = null,
     preview: Long? = null,
     text: (Long) -> String = ::clock,
+    /** The place under the finger, so that the rest of the screen can follow. */
+    onDrag: (Long?) -> Unit = {},
     onSeek: (Long) -> Unit
 ) {
     var dragged by remember { mutableStateOf<Float?>(null) }
@@ -352,10 +354,14 @@ fun SeekBar(
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         Slider(
             value = shown,
-            onValueChange = { dragged = it },
+            onValueChange = {
+                dragged = it
+                onDrag(it.toLong())
+            },
             onValueChangeFinished = {
                 dragged?.let { onSeek(it.toLong()) }
                 dragged = null
+                onDrag(null)
             },
             modifier = Modifier.height(48.dp).semantics {
                 contentDescription = label
@@ -425,10 +431,17 @@ fun SeekBar(
 private enum class Side { Left, Right, Whole }
 private data class Flash(val side: Side, val text: String, val at: Long)
 
-/**
- * Moving like on YouTube: double-tap a side to skip 10 seconds, keep tapping to skip more, or
- * slide sideways. [onPreview] gets the place while the finger is still sliding.
- */
+/** What moves in a [SwipeZone]. The times are in milliseconds. */
+class Moving(
+    val place: () -> Long,
+    val length: Long,
+    /** From the place where the finger came down to the place where it was lifted. */
+    val slide: (Long, Long) -> Unit,
+    val skip: (Boolean) -> Unit,
+    /** A book has no exact clock. */
+    val clock: Boolean = true
+)
+
 @Composable
 fun SwipeZone(
     shown: Shown,
@@ -437,10 +450,32 @@ fun SwipeZone(
     shape: Shape = PictureShape,
     onPreview: (Long?) -> Unit,
     content: @Composable BoxScope.() -> Unit
+) = SwipeZone(
+    Moving(
+        { remote.livePosition(shown) },
+        shown.duration,
+        { _, to -> remote.seek(shown, to) },
+        { forward -> remote.skip(shown, if (forward) Playback.SKIP_MS else -Playback.SKIP_MS) }
+    ),
+    modifier, shape, onPreview, content
+)
+
+/**
+ * Moving like on YouTube: double-tap a side to skip 10 seconds, keep tapping to skip more, or
+ * slide sideways. [onPreview] gets the place while the finger is still sliding.
+ */
+@Composable
+fun SwipeZone(
+    moving: Moving,
+    modifier: Modifier = Modifier,
+    shape: Shape = PictureShape,
+    onPreview: (Long?) -> Unit,
+    content: @Composable BoxScope.() -> Unit
 ) {
     var flash by remember { mutableStateOf<Flash?>(null) }
     var total by remember { mutableLongStateOf(0) }
-    val current by rememberUpdatedState(shown)
+    val current by rememberUpdatedState(moving)
+    val preview by rememberUpdatedState(onPreview)
     LaunchedEffect(flash) {
         if (flash != null) {
             delay(800)
@@ -449,41 +484,42 @@ fun SwipeZone(
         }
     }
     Box(
-        modifier.clip(shape).pointerInput(remote) {
+        modifier.clip(shape).pointerInput(Unit) {
             var lastTap = 0L
             var lastSide = Side.Whole
             awaitEachGesture {
                 val down = awaitFirstDown()
-                val start = remote.livePosition(current)
+                val start = current.place()
                 var moved = androidx.compose.ui.geometry.Offset.Zero
                 var target: Long? = null
                 while (true) {
                     val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id }
                     if (change == null || (change.isConsumed && target == null)) {
-                        onPreview(null)
+                        preview(null)
                         return@awaitEachGesture // The page is scrolling
                     }
                     moved += change.positionChange()
                     val sideways = abs(moved.x) > viewConfiguration.touchSlop &&
                         abs(moved.x) > abs(moved.y)
-                    if (current.duration > 0 && (target != null || sideways)) {
+                    if (current.length > 0 && (target != null || sideways)) {
                         change.consume()
-                        val by = (moved.x / density * 400).toLong() // 0.4 seconds for each dp
-                        val to = (start + by).coerceIn(0, current.duration)
+                        val slid = (moved.x / density * 400).toLong() // 0.4 seconds for each dp
+                        val to = (start + slid).coerceIn(0, current.length)
                         target = to
-                        onPreview(to)
+                        preview(to)
                         val seconds = (to - start) / 1000
+                        val by = "${if (seconds < 0) "−" else "+"}${abs(seconds)} s"
                         flash = Flash(
                             Side.Whole,
-                            "${clock(to)}  (${if (seconds < 0) "−" else "+"}${abs(seconds)} s)",
+                            if (current.clock) "${clock(to)}  ($by)" else by,
                             change.uptimeMillis
                         )
                     }
                     if (!change.pressed) break
                 }
                 if (target != null) {
-                    remote.seek(current, target)
-                    onPreview(null)
+                    current.slide(start, target)
+                    preview(null)
                     return@awaitEachGesture
                 }
                 if (moved.getDistance() > viewConfiguration.touchSlop) return@awaitEachGesture
@@ -492,10 +528,9 @@ fun SwipeZone(
                 val quick = now - lastTap < if (total > 0) 800 else 350
                 if (side == lastSide && quick) {
                     total += 10
-                    val by = if (side == Side.Left) -Playback.SKIP_MS else Playback.SKIP_MS
-                    remote.skip(current, by)
+                    current.skip(side == Side.Right)
                     flash = Flash(
-                        side, if (side == Side.Left) "« $total seconds" else "$total seconds »", now
+                        side, if (side == Side.Left) "« $total s" else "$total s »", now
                     )
                 } else {
                     total = 0
@@ -662,12 +697,9 @@ fun Titles(title: String, about: String, badge: String = "", end: @Composable ()
     Box(Modifier.size(48.dp)) { end() }
 }
 
-/** "1:18 of 4:05" */
+/** The words under the ends of a [SeekBar]: how far it is, and how long. */
 @Composable
-fun Times(duration: Long, position: () -> Long) = Row(
-    Modifier.fillMaxWidth().padding(top = 8.dp),
-    Arrangement.spacedBy(5.dp, Alignment.CenterHorizontally)
-) {
-    Text(clock(position()), color = Night.Bright, style = MaterialTheme.typography.labelLarge)
-    Text("of ${clock(duration)}", color = Night.Muted, style = MaterialTheme.typography.labelLarge)
+fun Ends(start: String, end: String) = Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) {
+    Text(start, color = Night.Bright, style = MaterialTheme.typography.labelLarge)
+    Text(end, color = Night.Muted, style = MaterialTheme.typography.labelLarge)
 }

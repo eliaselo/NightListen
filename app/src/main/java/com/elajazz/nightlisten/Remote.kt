@@ -13,6 +13,7 @@ import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionCommand
+import kotlin.math.abs
 import kotlin.math.roundToInt
 
 enum class Tab { Music, Video, Books }
@@ -141,7 +142,13 @@ class Remote {
     fun toggle(book: Book) {
         val p = player ?: return
         when {
-            !isIn(book) -> play(book, book.piece)
+            !isIn(book) -> {
+                play(book, book.piece)
+                if (!Store.data.bookTipShown) {
+                    Store.edit { it.copy(bookTipShown = true) }
+                    say("Tip: double-tap left or right of the book cover to skip 10 seconds.")
+                }
+            }
             now.playing -> p.pause()
             p.playbackState == Player.STATE_ENDED -> play(book, 0)
             else -> {
@@ -178,6 +185,17 @@ class Remote {
         else move(book, piece(book) + if (forward) 1 else -1)
     }
 
+    /** Sliding over the cover: any time forward or back. */
+    @androidx.annotation.OptIn(UnstableApi::class)
+    fun slide(book: Book, text: BookText, by: Long) {
+        if (isIn(book)) {
+            val forward = if (by < 0) PlaybackService.BACK else PlaybackService.FORWARD
+            send(forward, Bundle().apply { putLong(PlaybackService.EXTRA_BY, abs(by)) })
+        } else {
+            move(book, text.pieceAt(text.millisecondsBefore(piece(book)) + by))
+        }
+    }
+
     /** All books get this voice. One that is being read carries on with it. */
     fun setVoice(id: String) {
         if (Store.data.voice == id) return
@@ -186,8 +204,8 @@ class Remote {
     }
 
     @androidx.annotation.OptIn(UnstableApi::class)
-    private fun send(command: SessionCommand) {
-        (player as? MediaController)?.sendCustomCommand(command, Bundle.EMPTY)
+    private fun send(command: SessionCommand, with: Bundle = Bundle.EMPTY) {
+        (player as? MediaController)?.sendCustomCommand(command, with)
     }
 
     // The queue of videos

@@ -137,6 +137,15 @@ class BookTest {
     }
 
     @Test
+    fun findsThePieceAtATime() {
+        // 15 letters are a second
+        val book = BookText("", "", listOf("a".repeat(150), "b".repeat(300), "c".repeat(75)), emptyList(), false)
+        assertEquals(listOf(0L, 10_000L, 30_000L, 35_000L), (0..3).map(book::millisecondsBefore))
+        assertEquals(12_500L, book.millisecondsLeft(1, 2f))
+        assertEquals(listOf(0, 0, 1, 1, 2, 2), listOf(-5L, 9_999L, 10_000L, 29_999L, 30_000L, 99_000L).map(book::pieceAt))
+    }
+
+    @Test
     fun namesPiecesOfBooks() {
         val id = Playback.pieceId("abc-1", 42)
         assertEquals("abc-1", Playback.bookOf(id))

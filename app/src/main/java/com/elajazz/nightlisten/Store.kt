@@ -76,6 +76,7 @@ data class Saved(
     val queue: Queue = Queue(),
     val equalizer: List<Int> = List(5) { 0 },
     val tipShown: Boolean = false,
+    val bookTipShown: Boolean = false,
     val books: List<Book> = emptyList(),
     /** The last things searched for on YouTube, newest first. */
     val searches: List<String> = emptyList(),
@@ -172,6 +173,7 @@ object Store {
             .put("shuffle", saved.queue.shuffle).put("repeatSong", saved.queue.repeatSong))
         .put("equalizer", JSONArray(saved.equalizer))
         .put("tipShown", saved.tipShown)
+        .put("bookTipShown", saved.bookTipShown)
         .put("books", JSONArray(saved.books.map {
             JSONObject().put("id", it.id).put("title", it.title).put("author", it.author)
                 .put("pieces", it.pieces).put("piece", it.piece).put("speed", it.speed.toDouble())
@@ -224,6 +226,7 @@ object Store {
             ),
             equalizer = json.getJSONArray("equalizer").let { a -> List(a.length(), a::getInt) },
             tipShown = json.getBoolean("tipShown"),
+            bookTipShown = json.optBoolean("bookTipShown"),
             // Not there in files from before 0.3.0
             books = json.optJSONArray("books")?.objects().orEmpty().map {
                 Book(

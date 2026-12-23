@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -160,7 +161,20 @@ private fun BookCard(
         placeText = { "${percent(book, at(it))}%" },
         onPreview = { preview = it?.let(::at) },
         onSeek = { remote.move(book, at(it)) }
-    ) { modifier, picture -> Box(modifier, content = picture) }
+    ) { modifier, picture ->
+        val words = text
+        if (words == null) Box(modifier, content = picture)
+        else SwipeZone(
+            Moving(
+                { words.millisecondsBefore(piece) },
+                words.millisecondsBefore(words.pieces.size),
+                { from, to -> remote.slide(book, words, to - from) },
+                { forward -> remote.skip(book, forward) },
+                clock = false
+            ),
+            modifier, CircleShape, { place -> preview = place?.let(words::pieceAt) }, picture
+        )
+    }
     val chosen = preview ?: piece
     Titles(book.title, text?.chapterAt(chosen)?.title ?: book.author)
     val missing by Speaker.missing.collectAsState()
@@ -189,19 +203,17 @@ private fun BookCard(
             }
         }
     }
-    Row(
-        Modifier.fillMaxWidth().padding(top = 12.dp),
-        Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally)
-    ) {
-        Text("${percent(book, chosen)}%", color = Night.Bright, style = MaterialTheme.typography.labelLarge)
-        text?.let {
-            Text(
-                leftText(it.millisecondsLeft(chosen, book.speed)),
-                color = Night.Muted,
-                style = MaterialTheme.typography.labelLarge
-            )
-        }
+    text?.let { words ->
+        SeekBar(
+            "Position bar",
+            { words.millisecondsBefore(piece) },
+            0..words.millisecondsBefore(words.pieces.lastIndex),
+            preview = preview?.let(words::millisecondsBefore),
+            text = { "${percent(book, words.pieceAt(it))}%" },
+            onDrag = { preview = it?.let(words::pieceAt) }
+        ) { remote.move(book, words.pieceAt(it)) }
     }
+    Ends("${percent(book, chosen)}%", text?.let { leftText(it.millisecondsLeft(chosen, book.speed)) }.orEmpty())
     Row(
         controls.fillMaxWidth().padding(top = 8.dp, bottom = 14.dp),
         Arrangement.SpaceEvenly,
