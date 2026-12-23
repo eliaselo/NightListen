@@ -128,7 +128,7 @@ private fun Header() = Row(
     Alignment.CenterVertically
 ) {
     Box(Modifier.size(36.dp).background(Night.Tile, RoundedCornerShape(12.dp)), Alignment.Center) {
-        Icon(painterResource(R.drawable.ic_moon), null, Modifier.size(19.dp), Night.Gold)
+        Icon(painterResource(R.drawable.ic_elajazz), null, Modifier.size(26.dp), Color.Unspecified)
     }
     Text("NightListen", style = MaterialTheme.typography.titleMedium)
 }

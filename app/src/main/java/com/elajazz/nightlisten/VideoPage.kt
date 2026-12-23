@@ -202,7 +202,7 @@ private fun VideoCard(
     }
 }
 
-/** The moving picture. Without [player] there is only a moon. */
+/** The moving picture. Without [player] there is only the logo. */
 @Composable
 fun Picture(player: Player?, modifier: Modifier) = Box(
     modifier.fillMaxWidth().aspectRatio(16 / 9f).background(
@@ -212,7 +212,7 @@ fun Picture(player: Player?, modifier: Modifier) = Box(
     Alignment.Center
 ) {
     if (player == null) {
-        Icon(painterResource(R.drawable.ic_moon_thin), null, Modifier.size(64.dp), Night.Gold)
+        Icon(painterResource(R.drawable.ic_elajazz), null, Modifier.size(72.dp), Color.Unspecified)
         return@Box
     }
     var shape by remember { mutableFloatStateOf(16 / 9f) }
