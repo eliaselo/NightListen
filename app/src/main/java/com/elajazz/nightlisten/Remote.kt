@@ -172,6 +172,7 @@ class Remote {
     }
 
     /** Ten seconds, also into the next piece or the one before. */
+    @androidx.annotation.OptIn(UnstableApi::class)
     fun skip(book: Book, forward: Boolean) {
         if (isIn(book)) send(if (forward) PlaybackService.FORWARD else PlaybackService.BACK)
         else move(book, piece(book) + if (forward) 1 else -1)
