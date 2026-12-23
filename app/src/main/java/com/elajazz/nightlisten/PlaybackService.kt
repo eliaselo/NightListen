@@ -366,24 +366,32 @@ class PlaybackService : MediaSessionService() {
 
     /** Pieces are short, so ten seconds often end in the next one or the one before. */
     private fun skipInBook(by: Long) {
-        var piece = player.currentMediaItemIndex
+        val id = player.currentMediaItem?.mediaId
+        val book = Playback.bookOf(id) ?: return
+        val text = BookShelf.ready(book) ?: return
+        val here = Playback.pieceOf(id)
+        val index = { piece: Int -> player.currentMediaItemIndex + piece - here }
+        // The sound is made only when it is needed, so the length of other pieces is a guess.
+        val length = { piece: Int -> knownLength(index(piece)) ?: text.guessedLength(piece) }
+        var piece = here
         var to = player.currentPosition + by
-        while (to < 0 && piece > 0) to += lengthOfPiece(--piece)
-        while (piece < player.mediaItemCount - 1) {
-            val length = lengthOfPiece(piece)
-            if (to < length) break
-            to -= length
-            piece++
+        while (to < 0 && piece > 0) to += length(--piece)
+        while (piece < text.pieces.lastIndex) {
+            if (to < length(piece)) break
+            to -= length(piece++)
         }
-        player.seekTo(piece, to.coerceIn(0, lengthOfPiece(piece)))
+        to = to.coerceIn(0, length(piece))
+        if (index(piece) in 0 until player.mediaItemCount) {
+            player.seekTo(index(piece), to)
+        } else {
+            player.setMediaItem(piece(book, text, piece), to)
+            player.prepare()
+        }
     }
 
-    /** A guess, on the short side, for a piece that has not been spoken yet. */
-    private fun lengthOfPiece(index: Int): Long {
-        val known = player.currentTimeline.getWindow(index, Timeline.Window()).durationMs
-        if (known != C.TIME_UNSET) return known
-        val id = player.getMediaItemAt(index).mediaId
-        return Playback.bookOf(id)?.let(BookShelf::ready)?.guessedLength(Playback.pieceOf(id)) ?: 0
+    private fun knownLength(index: Int): Long? {
+        if (index !in 0 until player.mediaItemCount) return null
+        return player.currentTimeline.getWindow(index, Timeline.Window()).durationMs.takeIf { it != C.TIME_UNSET }
     }
 
     private fun watchLoopEnd(loop: Loop?) {
