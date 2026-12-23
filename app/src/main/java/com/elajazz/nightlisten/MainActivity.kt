@@ -94,6 +94,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onStart() {
         super.onStart()
+        Levels.watched = true
         // A voice may have been added while the app was away
         if (Speaker.missing.value) lookForVoice()
         findSongs() // Songs may have been added while the app was away
@@ -110,6 +111,7 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onStop() {
+        Levels.watched = false
         Playback.videoVisible.value = false
         // The player must let go of this picture's surface: it is dead when the screen comes back.
         remote.player?.clearVideoSurface()

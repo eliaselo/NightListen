@@ -2,20 +2,23 @@ package com.elajazz.nightlisten
 
 import android.content.res.Configuration
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -38,11 +41,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.liveRegion
-import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -81,7 +84,7 @@ fun NightScreen(
     if (wide && remote.tab == Tab.Video && remote.videoIsIn && watched != null) {
         // Turn the phone to watch on the whole screen.
         Box(Modifier.fillMaxSize().background(Color.Black), Alignment.Center) {
-            SwipeZone(watched, remote, Modifier.fillMaxHeight(), {}) {
+            SwipeZone(watched, remote, Modifier.fillMaxHeight(), onPreview = {}) {
                 Picture(remote.player, Modifier)
             }
         }
@@ -92,7 +95,6 @@ fun NightScreen(
         Box(Modifier.safeDrawingPadding()) {
             Column(Modifier.padding(horizontal = 14.dp)) {
                 Header()
-                Tabs(remote.tab) { remote.tab = it }
                 val lists = mapOf(Tab.Music to music, Tab.Video to video, Tab.Books to books)
                 val list = lists.getValue(remote.tab)
                 var listTop by remember { mutableFloatStateOf(0f) }
@@ -124,6 +126,8 @@ fun NightScreen(
                         scope.launch { lists.getValue(home).scrollToItem(0) }
                     }
                 }
+                // The keyboard needs the room.
+                if (WindowInsets.ime.getBottom(LocalDensity.current) == 0) Tabs(remote.tab) { remote.tab = it }
             }
             remote.toast?.let { Message(it, Modifier.align(Alignment.BottomCenter)) { remote.toast = null } }
         }
@@ -133,7 +137,7 @@ fun NightScreen(
 
 @Composable
 private fun Header() = Row(
-    Modifier.heightIn(min = 60.dp),
+    Modifier.heightIn(min = 56.dp),
     Arrangement.spacedBy(10.dp),
     Alignment.CenterVertically
 ) {
@@ -144,34 +148,26 @@ private fun Header() = Row(
 }
 
 @Composable
-private fun Tabs(tab: Tab, onTab: (Tab) -> Unit) {
-    val shape = RoundedCornerShape(15.dp)
-    Row(
-        Modifier.background(Night.Input, shape).border(1.dp, Night.Line, shape).padding(4.dp),
-        Arrangement.spacedBy(5.dp)
-    ) {
-        Tab.entries.forEach {
-            val on = it == tab
-            val color = if (on) Night.OnGold else Night.Muted
-            Row(
-                Modifier
-                    .weight(1f)
-                    .heightIn(min = 48.dp)
-                    .clip(RoundedCornerShape(11.dp))
-                    .background(if (on) Night.Gold else Color.Transparent)
-                    .clickable(role = Role.Tab) { onTab(it) }
-                    .semantics { selected = on },
-                Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
-                Alignment.CenterVertically
-            ) {
-                val icon = when (it) {
-                    Tab.Music -> R.drawable.ic_music
-                    Tab.Video -> R.drawable.ic_video
-                    Tab.Books -> R.drawable.ic_book
-                }
-                Icon(painterResource(icon), null, Modifier.size(18.dp), color)
-                Text(it.name, color = color, style = MaterialTheme.typography.labelLarge)
+private fun Tabs(tab: Tab, onTab: (Tab) -> Unit) = Row(Modifier.fillMaxWidth().selectableGroup()) {
+    Tab.entries.forEach {
+        val on = it == tab
+        val color = if (on) Night.Bright else Night.Muted
+        Column(
+            Modifier
+                .weight(1f)
+                .heightIn(min = 60.dp)
+                .clip(RoundedCornerShape(16.dp))
+                .selectable(on, role = Role.Tab) { onTab(it) },
+            Arrangement.spacedBy(3.dp, Alignment.CenterVertically),
+            Alignment.CenterHorizontally
+        ) {
+            val icon = when (it) {
+                Tab.Music -> R.drawable.ic_music
+                Tab.Video -> R.drawable.ic_video
+                Tab.Books -> R.drawable.ic_book
             }
+            Icon(painterResource(icon), null, Modifier.size(24.dp), color)
+            Text(it.name, color = color, style = MaterialTheme.typography.labelMedium)
         }
     }
 }
@@ -182,17 +178,20 @@ private fun MiniPlayer(remote: Remote, home: Tab, onOpen: (String) -> Unit, onSh
     val shown = (if (home == Tab.Video) remote.video else remote.music).takeIf { home != Tab.Books }
     if (shown == null && book == null) return
     val title = book?.title ?: if (home == Tab.Video) remote.clip?.title else remote.song?.title
-    val shape = RoundedCornerShape(16.dp)
+    val song = remote.song.takeIf { home == Tab.Music }
+    val art = if (song != null) songArt(song, 44.dp) else if (book != null) bookArt(book, 34.dp) else null
+    val color = (art?.tint ?: Scene.tint(book?.id ?: shown?.id.orEmpty())).flood
     Row(
         Modifier
             .fillMaxWidth()
-            .padding(bottom = 8.dp)
-            .background(Night.Mini, shape)
-            .border(1.dp, Night.MiniEdge, shape)
-            .padding(12.dp, 6.dp, 8.dp, 6.dp),
+            .background(color, RoundedCornerShape(18.dp))
+            .padding(8.dp, 6.dp),
         Arrangement.spacedBy(10.dp),
         Alignment.CenterVertically
     ) {
+        if (song != null) Cover(song, 44.dp)
+        else if (book != null) BookCover(book, 34.dp)
+        else if (shown != null) Thumbnail(shown.id, null, 72.dp)
         Column(
             Modifier.weight(1f).heightIn(min = 48.dp).clickable(role = Role.Button, onClick = onShow),
             Arrangement.Center
@@ -205,11 +204,11 @@ private fun MiniPlayer(remote: Remote, home: Tab, onOpen: (String) -> Unit, onSh
             )
             if (shown != null) {
                 Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                    Time { remote.position(shown) }
-                    Note("of ${clock(shown.duration)}", lines = 1)
+                    Note(clock(remote.position(shown)), color = Night.Ivory, lines = 1)
+                    Note("of ${clock(shown.duration)}", color = Night.Ivory, lines = 1)
                 }
             } else if (book != null) {
-                Note(placeText(book, remote.piece(book)), lines = 1)
+                Note(placeText(book, remote.piece(book)), color = Night.Ivory, lines = 1)
             }
         }
         PlayButton(remote.now.playing, 48.dp) {
@@ -226,7 +225,7 @@ private fun Message(toast: Toast, modifier: Modifier, onGone: () -> Unit) {
     }
     Row(
         modifier
-            .padding(14.dp, 0.dp, 14.dp, 78.dp)
+            .padding(14.dp, 0.dp, 14.dp, 142.dp)
             .fillMaxWidth()
             .background(Night.Ivory, RoundedCornerShape(12.dp))
             .heightIn(min = 48.dp)

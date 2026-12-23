@@ -8,6 +8,7 @@ import androidx.media3.common.audio.AudioProcessor.StreamMetadata
 import androidx.media3.common.audio.AudioProcessorChain
 import androidx.media3.common.audio.BaseAudioProcessor
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.exoplayer.audio.TeeAudioProcessor
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import kotlin.math.PI
@@ -25,8 +26,9 @@ import kotlin.math.sqrt
 class SoundChain : AudioProcessorChain {
     private val stretch = StretchProcessor()
     val equalizer = EqualizerProcessor()
+    private val bars = TeeAudioProcessor(Levels) // Last, so the bars show what is heard
 
-    override fun getAudioProcessors(): Array<AudioProcessor> = arrayOf(stretch, equalizer)
+    override fun getAudioProcessors(): Array<AudioProcessor> = arrayOf(stretch, equalizer, bars)
 
     override fun applyPlaybackParameters(parameters: PlaybackParameters): PlaybackParameters {
         stretch.speed = parameters.speed

@@ -1,6 +1,10 @@
 package com.elajazz.nightlisten
 
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.util.LruCache
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -48,15 +52,17 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -65,6 +71,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -76,6 +83,7 @@ import kotlinx.coroutines.withContext
 /* The pieces that Music and Video are made of. */
 
 private val CardShape = RoundedCornerShape(22.dp)
+val PictureShape = RoundedCornerShape(20.dp)
 
 @Composable
 fun FrontCard(content: @Composable ColumnScope.() -> Unit) = Column(
@@ -145,7 +153,7 @@ fun PlayButton(playing: Boolean, size: Dp = 58.dp, modifier: Modifier = Modifier
 ) {
     Icon(
         painterResource(if (playing) R.drawable.ic_pause else R.drawable.ic_play),
-        null, Modifier.size(24.dp), Night.OnGold
+        null, Modifier.size(size * 0.42f), Night.OnGold
     )
 }
 
@@ -267,9 +275,9 @@ fun ToolRow(name: String, icon: Int, content: @Composable () -> Unit) {
     }
 }
 
-/** − value +. The value itself opens the quick choices. */
+/** − value +. The value itself can open quick choices. */
 @Composable
-fun Stepper(name: String, value: String, onStep: (Int) -> Unit, onQuick: () -> Unit) {
+fun Stepper(name: String, value: String, onQuick: (() -> Unit)? = null, onStep: (Int) -> Unit) {
     val shape = RoundedCornerShape(12.dp)
     Row(
         Modifier.clip(shape).background(Night.Input).border(1.dp, Night.Line, shape),
@@ -280,9 +288,9 @@ fun Stepper(name: String, value: String, onStep: (Int) -> Unit, onQuick: () -> U
             Modifier
                 .heightIn(min = 48.dp)
                 .widthIn(min = 86.dp)
-                .clickable(role = Role.Button, onClick = onQuick)
+                .then(if (onQuick == null) Modifier else Modifier.clickable(role = Role.Button, onClick = onQuick))
                 .semantics {
-                    contentDescription = "Choose $name"
+                    contentDescription = if (onQuick == null) name else "Choose $name"
                     stateDescription = value
                 },
             Alignment.Center
@@ -407,7 +415,7 @@ fun SeekBar(
                     .padding(vertical = 5.dp),
                 color = Night.Ink,
                 fontFamily = FontFamily.Monospace,
-                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                textAlign = TextAlign.Center,
                 style = MaterialTheme.typography.labelLarge
             )
         }
@@ -426,6 +434,7 @@ fun SwipeZone(
     shown: Shown,
     remote: Remote,
     modifier: Modifier = Modifier,
+    shape: Shape = PictureShape,
     onPreview: (Long?) -> Unit,
     content: @Composable BoxScope.() -> Unit
 ) {
@@ -440,7 +449,7 @@ fun SwipeZone(
         }
     }
     Box(
-        modifier.clip(RoundedCornerShape(14.dp)).pointerInput(remote) {
+        modifier.clip(shape).pointerInput(remote) {
             var lastTap = 0L
             var lastSide = Side.Whole
             awaitEachGesture {
@@ -505,7 +514,7 @@ fun SwipeZone(
                     Modifier
                         .weight(1f)
                         .fillMaxHeight()
-                        .background(Night.Canvas.copy(alpha = 0.85f), RoundedCornerShape(14.dp)),
+                        .background(Night.Canvas.copy(alpha = 0.85f)),
                     Alignment.Center
                 ) {
                     Text(it.text, color = Color.White, style = MaterialTheme.typography.labelLarge)
@@ -545,73 +554,120 @@ fun Thumbnail(url: String, duration: Long?, width: Dp) {
     }
 }
 
-/** The front of a book, or a tile with a book on it. */
-@Composable
-fun BookCover(book: Book, width: Dp) {
-    val picture by produceState(web[book.id], book.id) {
-        value = web[book.id] ?: withContext(Dispatchers.IO) {
-            android.graphics.BitmapFactory.decodeFile(BookShelf.cover(book.id).path)
-        }?.asImageBitmap()
-        value?.let { web.put(book.id, it) }
-    }
-    Box(
-        Modifier.width(width).aspectRatio(0.7f).clip(RoundedCornerShape(8.dp)).background(Night.Artwork),
-        Alignment.Center
-    ) {
-        val found = picture
-        if (found != null) Image(found, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-        else Icon(painterResource(R.drawable.ic_book), null, Modifier.size(width * 0.42f), Night.Gold)
-    }
+/** A picture and the colours that go with it. */
+class Art(val picture: ImageBitmap, val tint: Tint)
+
+private val arts = object : LruCache<String, Art>(24_000_000) {
+    override fun sizeOf(key: String, value: Art) = value.picture.run { width * height * 4 }
 }
 
-private val covers = LruCache<String, ImageBitmap>(80)
-private val noCover = HashSet<String>()
-
-/** The picture inside the song, or a coloured tile that is always the same for that album. */
+/** The picture found by [load], or a night landscape. Null for the moment it takes. */
 @Composable
-fun Cover(song: Song, size: Dp, corner: Dp) {
+private fun art(id: String, width: Dp, tall: Boolean, load: (Int) -> Bitmap?): Art? {
+    val pixels = with(LocalDensity.current) { width.roundToPx() }
+    val key = "$pixels $id"
+    val art by produceState(arts[key], key) {
+        value = arts[key] ?: withContext(Dispatchers.IO) {
+            val found = load(pixels)
+            if (found != null) Art(found.asImageBitmap(), Scene.tint(found) ?: Scene.tint(id))
+            else Art(Scene.draw(id, pixels, tall).asImageBitmap(), Scene.tint(id))
+        }.also { arts.put(key, it) }
+    }
+    return art
+}
+
+@Composable
+fun songArt(song: Song, width: Dp): Art? {
     val context = LocalContext.current.applicationContext
-    val pixels = with(LocalDensity.current) { 56.dp.roundToPx() }
-    val picture by produceState(covers[song.id], song.id) {
-        value = covers[song.id]
-        if (value != null || song.id in noCover) return@produceState
-        value = withContext(Dispatchers.IO) { Library.cover(context, song, pixels) }?.asImageBitmap()
-        value?.let { covers.put(song.id, it) } ?: noCover.add(song.id)
-    }
-    val shape = RoundedCornerShape(corner)
-    val found = picture
-    if (found != null) {
-        Image(found, null, Modifier.size(size).clip(shape), contentScale = ContentScale.Crop)
-        return
-    }
-    val hue = ((song.album + song.artist).hashCode().mod(360)).toFloat()
-    Box(
-        Modifier.size(size).background(
-            Brush.linearGradient(
-                listOf(Color.hsl(hue, 0.32f, 0.42f), Color.hsl(hue, 0.38f, 0.20f))
-            ),
-            shape
-        ),
-        Alignment.Center
+    return art(song.id, width, false) { Library.cover(context, song, it) }
+}
+
+@Composable
+fun bookArt(book: Book, width: Dp) = art(book.id, width, true) {
+    BitmapFactory.decodeFile(BookShelf.cover(book.id).path)
+}
+
+/** The front of a book. */
+@Composable
+fun BookCover(book: Book, width: Dp) = Box(
+    Modifier.width(width).aspectRatio(0.7f).clip(RoundedCornerShape(6.dp)).background(Night.Tile)
+) {
+    bookArt(book, width)?.let { Image(it.picture, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) }
+}
+
+/** The picture of a song, round like a record. */
+@Composable
+fun Cover(song: Song, size: Dp, modifier: Modifier = Modifier) = Box(
+    modifier.size(size).clip(CircleShape).background(Night.Tile)
+) {
+    songArt(song, size)?.let { Image(it.picture, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) }
+}
+
+/** The ring of bars around a round cover. */
+@Composable
+fun SoundRing(
+    id: String,
+    art: Art?,
+    playing: Boolean,
+    place: () -> Float,
+    label: String,
+    placeText: (Float) -> String,
+    onPreview: (Float?) -> Unit,
+    onSeek: (Float) -> Unit,
+    section: ClosedFloatingPointRange<Float>? = null,
+    cover: @Composable (Modifier, @Composable BoxScope.() -> Unit) -> Unit
+) = Box(Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 14.dp), Alignment.Center) {
+    val high = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.height.toDp() }
+    SoundBars(
+        id, true, playing, place, (art?.tint ?: Scene.tint(id)).light, label, placeText, onPreview, onSeek,
+        Modifier.widthIn(max = (high * 0.41f).coerceAtLeast(230.dp)).fillMaxWidth(0.9f), section
     ) {
-        Icon(
-            painterResource(R.drawable.ic_music), null,
-            Modifier.size(size * 0.42f), Night.Ivory.copy(alpha = 0.8f)
-        )
+        // A new cover swings into its place.
+        val swing = remember(id) { Animatable(0f) }
+        LaunchedEffect(swing) { swing.animateTo(1f, spring(0.6f, 240f)) }
+        cover(
+            Modifier.fillMaxSize(COVER_PART).graphicsLayer {
+                scaleX = 0.86f + 0.14f * swing.value
+                scaleY = scaleX
+                rotationZ = -14 * (1 - swing.value)
+            }
+        ) {
+            Box(Modifier.fillMaxSize().clip(CircleShape).background(Night.Tile)) {
+                art?.let { Image(it.picture, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) }
+            }
+        }
     }
 }
 
-/** The title, with a gold note about its pitch and speed. */
+/** The title in the middle, with [end] on its right. */
 @Composable
-fun Titles(title: String, artist: String, badge: String, modifier: Modifier = Modifier) = Column(modifier) {
-    Text(
-        title,
-        maxLines = 1,
-        overflow = TextOverflow.Ellipsis,
-        style = MaterialTheme.typography.titleLarge
-    )
-    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        Note(artist, Modifier.weight(1f, fill = false), lines = 1)
-        if (badge.isNotEmpty()) Note(badge, color = Night.Gold, lines = 1)
+fun Titles(title: String, about: String, badge: String = "", end: @Composable () -> Unit = {}) = Row(
+    Modifier.fillMaxWidth(),
+    verticalAlignment = Alignment.CenterVertically
+) {
+    Spacer(Modifier.width(48.dp))
+    Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(
+            title,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+            textAlign = TextAlign.Center,
+            style = MaterialTheme.typography.titleLarge
+        )
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Note(about, Modifier.weight(1f, fill = false), lines = 1)
+            if (badge.isNotEmpty()) Note(badge, color = Night.Gold, lines = 1)
+        }
     }
+    Box(Modifier.size(48.dp)) { end() }
+}
+
+/** "1:18 of 4:05" */
+@Composable
+fun Times(duration: Long, position: () -> Long) = Row(
+    Modifier.fillMaxWidth().padding(top = 8.dp),
+    Arrangement.spacedBy(5.dp, Alignment.CenterHorizontally)
+) {
+    Text(clock(position()), color = Night.Bright, style = MaterialTheme.typography.labelLarge)
+    Text("of ${clock(duration)}", color = Night.Muted, style = MaterialTheme.typography.labelLarge)
 }

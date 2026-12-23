@@ -45,5 +45,5 @@ unchanged, in `app/src/main/cpp/rubberband`). The Amharic voice is
 [jsoup](https://jsoup.org) (MIT). NightListen is not connected with any of these
 projects or with YouTube.
 
-The fonts are DM Sans and Instrument Serif (SIL Open Font License), and most icons come from
+The font is DM Sans (SIL Open Font License), and most icons come from
 [Lucide](https://lucide.dev) (ISC). Their licences are in [licences](licences).

@@ -25,6 +25,7 @@ internal object Night {
     val CardEdge = Color(0xFF344154)
     val Divider = Color(0xFF3B4A5E)
     val Gold = Color(0xFFD9B66F)
+    val Bright = Color(0xFFE2BD72)
     val OnGold = Color(0xFF1B170E)
     val Ivory = Color(0xFFF3F0E8)
     val Icon = Color(0xFFC5CED8)
@@ -34,8 +35,6 @@ internal object Night {
     val Lit = Color(0xFF2C281E)
     val LitEdge = Color(0xFF6D5A35)
     val Chip = Color(0xFF1A2737)
-    val Mini = Color(0xFF1A2738)
-    val MiniEdge = Color(0xFF3F4F66)
     val Sheet = Color(0xFF162232)
     val Panel = Color(0xFF0D1521)
     val Ink = Color(0xFF17202C)
@@ -46,8 +45,6 @@ internal object Night {
         1f to Color(0xFF101923)
     )
     val Artwork = Brush.radialGradient(listOf(Color(0xFF45546A), Color(0xFF172437)))
-
-    val Serif = FontFamily(Font(R.font.instrument_serif))
 }
 
 private fun dmSans(weight: FontWeight) = Font(
@@ -65,10 +62,14 @@ private val Sans = FontFamily(
 
 private val Type = Typography().run {
     copy(
-        headlineMedium = headlineMedium.copy(fontFamily = Night.Serif, fontSize = 25.sp, lineHeight = 30.sp),
-        titleLarge = titleLarge.copy(fontFamily = Night.Serif, fontSize = 21.sp, lineHeight = 25.sp),
+        headlineMedium = headlineMedium.copy(
+            fontFamily = Sans, fontSize = 22.sp, fontWeight = FontWeight.Bold, lineHeight = 27.sp
+        ),
+        titleLarge = titleLarge.copy(
+            fontFamily = Sans, fontSize = 24.sp, fontWeight = FontWeight.Bold, lineHeight = 29.sp
+        ),
         titleSmall = titleSmall.copy(
-            fontFamily = Night.Serif, fontSize = 19.sp, fontWeight = FontWeight.Normal, lineHeight = 23.sp
+            fontFamily = Sans, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, lineHeight = 20.sp
         ),
         titleMedium = titleMedium.copy(fontFamily = Sans, fontSize = 17.sp, fontWeight = FontWeight.Bold),
         bodyLarge = bodyLarge.copy(fontFamily = Sans, fontSize = 15.sp),

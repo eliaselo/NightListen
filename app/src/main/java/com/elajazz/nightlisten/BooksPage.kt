@@ -2,6 +2,7 @@ package com.elajazz.nightlisten
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -19,7 +20,10 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -27,10 +31,12 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import java.io.IOException
+import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -93,7 +99,7 @@ fun BooksPage(
                 Arrangement.spacedBy(12.dp),
                 Alignment.CenterVertically
             ) {
-                BookCover(book, 44.dp)
+                BookCover(book, 56.dp)
                 Column(Modifier.weight(1f)) {
                     Text(
                         book.title,
@@ -131,7 +137,7 @@ private fun BookCard(
     onAddVoice: () -> Unit,
     open: (Sheet) -> Unit,
     controls: Modifier
-) = FrontCard {
+) = Column {
     val text by produceState(BookShelf.ready(book.id), book.id) {
         value = BookShelf.ready(book.id) ?: withContext(Dispatchers.IO) {
             try {
@@ -144,19 +150,19 @@ private fun BookCard(
     val piece = remote.piece(book)
     val here = remote.isIn(book)
     val playing = here && remote.now.playing
-    Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
-        BookCover(book, 72.dp)
-        Column(Modifier.weight(1f), Arrangement.spacedBy(3.dp)) {
-            Text(
-                book.title,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-                style = MaterialTheme.typography.titleLarge
-            )
-            if (book.author.isNotBlank()) Note(book.author, lines = 1)
-            text?.chapterAt(piece)?.let { Note(it.title, color = Night.Gold, lines = 1) }
-        }
-    }
+    val last = (book.pieces - 1).coerceAtLeast(1)
+    fun at(part: Float) = (part * last).roundToInt()
+    var preview by remember { mutableStateOf<Int?>(null) }
+    SoundRing(
+        book.id, bookArt(book, 220.dp), playing,
+        place = { ((preview ?: piece) / last.toFloat()).coerceIn(0f, 1f) },
+        label = "Place in the book",
+        placeText = { "${percent(book, at(it))}%" },
+        onPreview = { preview = it?.let(::at) },
+        onSeek = { remote.move(book, at(it)) }
+    ) { modifier, picture -> Box(modifier, content = picture) }
+    val chosen = preview ?: piece
+    Titles(book.title, text?.chapterAt(chosen)?.title ?: book.author)
     val missing by Speaker.missing.collectAsState()
     text?.let { words ->
         if (words.speech == Speech.Amharic && !Speaker.AMHARIC_VOICE) {
@@ -170,11 +176,12 @@ private fun BookCard(
             words.pieces.getOrNull(piece)?.let {
                 Text(
                     it,
-                    Modifier.padding(top = 14.dp),
+                    Modifier.fillMaxWidth().padding(10.dp, 12.dp, 10.dp, 0.dp),
                     color = if (playing) Night.Ivory else Night.Muted,
                     maxLines = 9,
                     overflow = TextOverflow.Ellipsis,
-                    style = MaterialTheme.typography.titleLarge.copy(fontSize = 19.sp, lineHeight = 27.sp)
+                    textAlign = TextAlign.Center,
+                    style = MaterialTheme.typography.bodyLarge.copy(fontSize = 18.sp, lineHeight = 26.sp)
                 )
             }
             if (here && remote.now.error) {
@@ -182,38 +189,35 @@ private fun BookCard(
             }
         }
     }
-    val last = (book.pieces - 1).coerceAtLeast(1)
-    SeekBar("Place in the book", { piece.toLong() }, 0L..last, text = { "${percent(book, it.toInt())}%" }) {
-        remote.move(book, it.toInt())
-    }
-    Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) {
-        Note("${percent(book, piece)}%", lines = 1)
-        text?.let { Note(leftText(it.millisecondsLeft(piece, book.speed)), lines = 1) }
+    Row(
+        Modifier.fillMaxWidth().padding(top = 12.dp),
+        Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally)
+    ) {
+        Text("${percent(book, chosen)}%", color = Night.Bright, style = MaterialTheme.typography.labelLarge)
+        text?.let {
+            Text(
+                leftText(it.millisecondsLeft(chosen, book.speed)),
+                color = Night.Muted,
+                style = MaterialTheme.typography.labelLarge
+            )
+        }
     }
     Row(
-        controls.fillMaxWidth().padding(top = 4.dp, bottom = 12.dp),
-        Arrangement.spacedBy(26.dp, Alignment.CenterHorizontally),
+        controls.fillMaxWidth().padding(top = 8.dp, bottom = 14.dp),
+        Arrangement.spacedBy(30.dp, Alignment.CenterHorizontally),
         Alignment.CenterVertically
     ) {
         IconTap(R.drawable.ic_previous, "Back a few sentences") { remote.move(book, piece - 1) }
-        PlayButton(playing) { remote.toggle(book) }
+        PlayButton(playing, 72.dp) { remote.toggle(book) }
         IconTap(R.drawable.ic_next, "Forward a few sentences") { remote.move(book, piece + 1) }
     }
-    ToolRow("Speed", R.drawable.ic_speed) {
-        Stepper(
-            "speed", speedText(book.speed),
-            { remote.setSpeed(book, book.speed + it * 0.05f) },
-            { open(Sheet.BookSpeed(book)) }
-        )
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        SpeedButton(book.speed, Modifier.weight(1f)) { open(Sheet.BookSpeed(book)) }
+        SleepButton(Modifier.weight(1f), open)
     }
-    HorizontalDivider(color = Night.Line)
-    Row(Modifier.padding(top = 10.dp), Arrangement.spacedBy(8.dp)) {
-        val sleep by Playback.sleep.collectAsState()
-        Extra(if (text?.pages == true) "Pages" else "Chapters", R.drawable.ic_queue, false, Modifier.weight(1f)) {
+    Box(Modifier.padding(top = 8.dp)) {
+        Extra(if (text?.pages == true) "Pages" else "Chapters", R.drawable.ic_queue, false, Modifier.fillMaxWidth()) {
             open(Sheet.Chapters(book))
-        }
-        Extra(sleepText(sleep), R.drawable.ic_sleep, sleep != Sleep.Off, Modifier.weight(1f)) {
-            open(Sheet.SleepTimer)
         }
     }
 }

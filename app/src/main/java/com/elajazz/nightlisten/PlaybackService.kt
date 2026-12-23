@@ -137,6 +137,7 @@ class PlaybackService : MediaSessionService() {
     override fun onDestroy() {
         save()
         scope.cancel()
+        Levels.playing(false)
         session.release()
         player.release()
         Playback.loop.value = null
@@ -174,6 +175,7 @@ class PlaybackService : MediaSessionService() {
         }
 
         override fun onIsPlayingChanged(isPlaying: Boolean) {
+            Levels.playing(isPlaying)
             if (isPlaying) failures = 0
             save()
         }

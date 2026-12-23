@@ -92,6 +92,7 @@ fun SheetHost(sheet: Sheet?, remote: Remote, open: (Sheet?) -> Unit, removeSong:
 
                 is Sheet.SongSpeed -> {
                     Title("Speed", close)
+                    SpeedSteps(Store.data.notes(sheet.song.id).speed) { remote.setSpeed(sheet.song, it) }
                     Choices(SPEEDS, Store.data.notes(sheet.song.id).speed, ::speedText) {
                         remote.setSpeed(sheet.song, it)
                         close()
@@ -103,6 +104,7 @@ fun SheetHost(sheet: Sheet?, remote: Remote, open: (Sheet?) -> Unit, removeSong:
                 is Sheet.VideoSpeed -> {
                     Title("Speed", close)
                     val now = Store.data.videos.find { it.url == sheet.video.url }?.speed ?: 1f
+                    SpeedSteps(now) { remote.setSpeed(sheet.video, it) }
                     Choices(SPEEDS, now, ::speedText) {
                         remote.setSpeed(sheet.video, it)
                         close()
@@ -114,6 +116,7 @@ fun SheetHost(sheet: Sheet?, remote: Remote, open: (Sheet?) -> Unit, removeSong:
                 is Sheet.BookSpeed -> {
                     Title("Speed", close)
                     val now = Store.data.books.find { it.id == sheet.book.id }?.speed ?: 1f
+                    SpeedSteps(now) { remote.setSpeed(sheet.book, it) }
                     Choices(SPEEDS, now, ::speedText) {
                         remote.setSpeed(sheet.book, it)
                         close()
@@ -131,6 +134,13 @@ fun SheetHost(sheet: Sheet?, remote: Remote, open: (Sheet?) -> Unit, removeSong:
         }
     }
 }
+
+/** Small steps, for a speed between the quick choices. */
+@Composable
+private fun SpeedSteps(speed: Float, onSpeed: (Float) -> Unit) =
+    Box(Modifier.fillMaxWidth().padding(bottom = 12.dp), Alignment.Center) {
+        Stepper("speed", speedText(speed)) { onSpeed(speed + it * 0.05f) }
+    }
 
 private val SPEEDS = listOf(0.5f, 0.75f, 0.9f, 1f, 1.1f, 1.25f, 1.5f, 2f)
 
@@ -299,7 +309,7 @@ private fun QueueSheet(remote: Remote, close: () -> Unit) {
                 },
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                if (song != null) Cover(song, 44.dp, 11.dp)
+                if (song != null) Cover(song, 44.dp)
                 Column(Modifier.weight(1f).padding(horizontal = 10.dp)) {
                     Text(
                         song?.title ?: "Song no longer on this phone",

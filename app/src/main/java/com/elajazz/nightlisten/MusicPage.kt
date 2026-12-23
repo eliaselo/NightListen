@@ -6,6 +6,8 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -15,13 +17,14 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -34,6 +37,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
@@ -124,9 +129,14 @@ fun MusicPage(
             if (group.name != null) {
                 item { GroupHeading(group.name, view == View.Playlists, remote) }
             }
-            items(group.songs) { song ->
-                SongRow(song, song.id == currentId, { remote.play(group.songs, song) }) {
-                    open(Sheet.SongMenu(song, group.name.takeIf { view == View.Playlists }))
+            items(group.songs.chunked(2)) { pair ->
+                Row(Modifier.padding(bottom = 14.dp), Arrangement.spacedBy(12.dp)) {
+                    for (song in pair) {
+                        SongTile(song, song.id == currentId, Modifier.weight(1f), { remote.play(group.songs, song) }) {
+                            open(Sheet.SongMenu(song, group.name.takeIf { view == View.Playlists }))
+                        }
+                    }
+                    if (pair.size == 1) Spacer(Modifier.weight(1f))
                 }
             }
         }
@@ -194,39 +204,43 @@ private fun GroupHeading(name: String, playlist: Boolean, remote: Remote) = Row(
 }
 
 @Composable
-private fun SongRow(song: Song, current: Boolean, onPlay: () -> Unit, onMenu: () -> Unit) {
+private fun SongTile(song: Song, current: Boolean, modifier: Modifier, onPlay: () -> Unit, onMenu: () -> Unit) {
     val notes = Store.data.notes(song.id)
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .heightIn(min = 62.dp)
-            .clickable(role = Role.Button, onClick = onPlay),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Cover(song, 44.dp, 11.dp)
-        Column(Modifier.weight(1f).padding(start = 10.dp, end = 4.dp)) {
-            Text(
-                song.title,
-                color = if (current) Night.Gold else Night.Ivory,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                style = MaterialTheme.typography.bodyLarge
-            )
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                val stopped =
-                    if (notes.position > 0 && !current) "stopped at ${clock(notes.position)} · " else ""
-                Note(
-                    "${clock(song.duration)} · $stopped${song.artist}",
-                    Modifier.weight(1f, fill = false), lines = 1
-                )
-                val changes = changesText(notes)
-                if (changes.isNotEmpty()) Note(changes, color = Night.Gold, lines = 1)
+    Column(modifier) {
+        BoxWithConstraints(
+            Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(20.dp))
+                .clickable(role = Role.Button, onClickLabel = "Play ${song.title}", onClick = onPlay)
+                .padding(6.dp),
+            Alignment.Center
+        ) {
+            val width = maxWidth
+            if (current) Box(Modifier.size(width).border(3.dp, Night.Bright, CircleShape))
+            Cover(song, width - 12.dp)
+            Box(Modifier.align(Alignment.BottomEnd).background(Night.Canvas, CircleShape)) {
+                Heart(notes.favourite, song.title) { toggleFavourite(song) }
             }
         }
-        Heart(notes.favourite, song.title) { toggleFavourite(song) }
-        IconTap(R.drawable.ic_more, "More for ${song.title}", Modifier.width(40.dp), onClick = onMenu)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(
+                Modifier.weight(1f).clickable(role = Role.Button, onClick = onPlay).padding(start = 8.dp)
+            ) {
+                Text(
+                    song.title,
+                    color = if (current) Night.Gold else Night.Ivory,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    style = MaterialTheme.typography.titleSmall
+                )
+                Note("${clock(song.duration)} · ${song.artist}", lines = 1)
+                val stopped = "Stopped at ${clock(notes.position)}".takeIf { notes.position > 0 && !current }
+                val more = listOfNotNull(changesText(notes).ifEmpty { null }, stopped).joinToString(" · ")
+                if (more.isNotEmpty()) Note(more, color = Night.Gold, lines = 1)
+            }
+            IconTap(R.drawable.ic_more, "More for ${song.title}", Modifier.width(40.dp), onClick = onMenu)
+        }
     }
-    HorizontalDivider(color = Night.Line)
 }
 
 private fun toggleFavourite(song: Song) =
@@ -239,61 +253,65 @@ private fun MusicCard(
     remote: Remote,
     open: (Sheet) -> Unit,
     controls: Modifier
-) = FrontCard {
+) = Column {
     val notes = Store.data.notes(song.id)
     val loop = Playback.loop.collectAsState().value?.takeIf { it.id == song.id }
     var preview by remember { mutableStateOf<Long?>(null) }
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        SwipeZone(shown, remote, Modifier.weight(1f), { preview = it }) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Cover(song, 56.dp, 15.dp)
-                Titles(
-                    song.title, song.artist, changesText(notes),
-                    Modifier.padding(start = 12.dp).fillMaxWidth()
-                )
-            }
+    val length = shown.duration.coerceAtLeast(1)
+    fun at(part: Float) = (part * length).toLong()
+    val position = { preview ?: remote.position(shown) }
+    SoundRing(
+        song.id, songArt(song, 220.dp), shown.playing,
+        place = { (position() / length.toFloat()).coerceIn(0f, 1f) },
+        label = "Position",
+        placeText = { clock(at(it)) },
+        onPreview = { preview = it?.let(::at) },
+        onSeek = { remote.seek(shown, at(it)) },
+        section = loop?.let {
+            val end = it.b ?: position().coerceAtLeast(it.a)
+            (it.a / length.toFloat()).coerceIn(0f, 1f)..(end / length.toFloat()).coerceIn(0f, 1f)
         }
+    ) { modifier, picture ->
+        SwipeZone(shown, remote, modifier, CircleShape, { preview = it }, picture)
+    }
+    Titles(song.title, song.artist, changesText(notes)) {
         Heart(notes.favourite, song.title) { toggleFavourite(song) }
     }
-    SeekBar("Position", { remote.position(shown) }, 0..shown.duration, loop, preview) { remote.seek(shown, it) }
-    Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) {
-        Time { preview ?: remote.position(shown) }
-        if (shown.error) Note("This file cannot be played.", color = Night.Error, lines = 1)
-        Time { shown.duration }
+    Times(shown.duration, position)
+    if (shown.error) {
+        Note("This file cannot be played.", Modifier.align(Alignment.CenterHorizontally), Night.Error, 1)
     }
     Row(
-        controls.fillMaxWidth().padding(top = 4.dp, bottom = 12.dp),
-        Arrangement.SpaceBetween,
+        controls.fillMaxWidth().padding(top = 8.dp, bottom = 14.dp),
+        Arrangement.SpaceEvenly,
         Alignment.CenterVertically
     ) {
         IconTap(R.drawable.ic_previous, "Previous song") { remote.previous() }
         Skip(forward = false) { remote.skip(shown, -Playback.SKIP_MS) }
-        PlayButton(shown.playing) { remote.toggle(shown) {} }
+        PlayButton(shown.playing, 72.dp) { remote.toggle(shown) {} }
         Skip(forward = true) { remote.skip(shown, Playback.SKIP_MS) }
         IconTap(R.drawable.ic_next, "Next song") { remote.next() }
     }
-    ToolRow("A to B", R.drawable.ic_repeat) {
-        val lit = Night.Blue
-        // On the left, so that Set B stays under the finger that has just pressed Set A.
-        if (loop != null) {
-            IconTap(R.drawable.ic_close, "Clear A and B", tint = Night.Muted, size = 18.dp) {
-                remote.clearLoop()
-            }
-        }
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        val b = loop?.b
+        val equal = Modifier.weight(1f)
         BoxButton(
-            loop?.let { "A ${clock(it.a)}" } ?: "Set A",
-            color = if (loop != null) lit else Night.Ivory,
-            edge = if (loop != null) lit else Night.Line
+            loop?.let { "A  ${clock(it.a)}" } ?: "Set A", equal, R.drawable.ic_repeat,
+            color = if (loop != null) Color.White else Night.Icon,
+            edge = if (loop != null) Color.White else Night.Line
         ) { remote.setA(shown) }
         BoxButton(
-            loop?.b?.let { "B ${clock(it)}" } ?: "Set B",
-            color = if (loop?.b != null) lit else Night.Ivory,
-            edge = if (loop?.b != null) lit else Night.Line
+            b?.let { "B  ${clock(it)}" } ?: "Set B", equal, R.drawable.ic_repeat,
+            color = if (b != null) Color.White else Night.Icon,
+            edge = if (b != null) Color.White else Night.Line
         ) { remote.setB(shown) }
+        if (loop != null) {
+            IconTap(R.drawable.ic_close, "Clear A and B", tint = Night.Muted, size = 18.dp) { remote.clearLoop() }
+        }
     }
     if (notes.parts.isNotEmpty()) {
         Row(
-            Modifier.padding(vertical = 4.dp).horizontalScroll(rememberScrollState()),
+            Modifier.padding(top = 8.dp).horizontalScroll(rememberScrollState()),
             Arrangement.spacedBy(6.dp)
         ) {
             notes.parts.forEach { part ->
@@ -304,32 +322,32 @@ private fun MusicCard(
     if (loop != null) CloseUp(loop, shown, notes, remote)
     if (Playback.PITCH_CHANGER) {
         ToolRow("Pitch", R.drawable.ic_pitch) {
-            Stepper(
-                "pitch", pitchText(notes.pitch),
-                { remote.setPitch(song, notes.pitch + it) },
-                { open(Sheet.PitchChoice(song)) }
-            )
+            Stepper("pitch", pitchText(notes.pitch), { open(Sheet.PitchChoice(song)) }) {
+                remote.setPitch(song, notes.pitch + it)
+            }
         }
     }
-    ToolRow("Speed", R.drawable.ic_speed) {
-        Stepper(
-            "speed", speedText(notes.speed),
-            { remote.setSpeed(song, notes.speed + it * 0.05f) },
-            { open(Sheet.SongSpeed(song)) }
-        )
+    val equalizer by Playback.equalizer.collectAsState()
+    Row(Modifier.padding(top = 8.dp), Arrangement.spacedBy(8.dp)) {
+        SpeedButton(notes.speed, Modifier.weight(1f)) { open(Sheet.SongSpeed(song)) }
+        SleepButton(Modifier.weight(1f), open)
     }
-    HorizontalDivider(color = Night.Line)
-    Row(Modifier.padding(top = 10.dp), Arrangement.spacedBy(8.dp)) {
-        val equalizer by Playback.equalizer.collectAsState()
-        val sleep by Playback.sleep.collectAsState()
-        Extra("Equalizer", R.drawable.ic_equalizer, equalizer.any { it != 0 }, Modifier.weight(1.15f)) {
+    Row(Modifier.padding(top = 8.dp), Arrangement.spacedBy(8.dp)) {
+        Extra("Equalizer", R.drawable.ic_equalizer, equalizer.any { it != 0 }, Modifier.weight(1f)) {
             open(Sheet.Equalizer)
-        }
-        Extra(sleepText(sleep), R.drawable.ic_sleep, sleep != Sleep.Off, Modifier.weight(1f)) {
-            open(Sheet.SleepTimer)
         }
         Extra("Queue", R.drawable.ic_queue, false, Modifier.weight(1f)) { open(Sheet.SongQueue) }
     }
+}
+
+@Composable
+fun SpeedButton(speed: Float, modifier: Modifier, onClick: () -> Unit) =
+    Extra(if (speed == 1f) "Speed" else "Speed ${speedText(speed)}", R.drawable.ic_speed, speed != 1f, modifier, onClick)
+
+@Composable
+fun SleepButton(modifier: Modifier, open: (Sheet) -> Unit) {
+    val sleep by Playback.sleep.collectAsState()
+    Extra(sleepText(sleep), R.drawable.ic_sleep, sleep != Sleep.Off, modifier) { open(Sheet.SleepTimer) }
 }
 
 internal fun sleepText(sleep: Sleep) = when (sleep) {

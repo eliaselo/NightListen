@@ -20,7 +20,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
@@ -97,9 +96,9 @@ fun VideoPage(
         item {
             val clip = remote.clip
             val shown = remote.video
-            FrontCard {
+            Column {
                 if (clip == null || shown == null) {
-                    Picture(null, Modifier.padding(bottom = 12.dp))
+                    Picture(null, Modifier.padding(bottom = 14.dp))
                     Text("Watch or just listen", style = MaterialTheme.typography.headlineMedium)
                     Note(
                         "Search for a video above, or press Share in YouTube and choose NightListen. " +
@@ -277,38 +276,49 @@ private fun VideoCard(
     controls: Modifier
 ) {
     var preview by remember { mutableStateOf<Long?>(null) }
-    SwipeZone(shown, remote, Modifier.padding(bottom = 12.dp), { preview = it }) {
+    SwipeZone(shown, remote, Modifier.padding(bottom = 10.dp), onPreview = { preview = it }) {
         Picture(remote.player.takeIf { remote.now.id == clip.url }, Modifier)
         if (shown.playing && shown.buffering || loading) {
             CircularProgressIndicator(Modifier.align(Alignment.Center))
         }
     }
-    Titles(clip.title, clip.author, "")
+    val length = shown.duration.coerceAtLeast(1)
+    fun at(part: Float) = (part * length).toLong()
+    val position = { preview ?: remote.position(shown) }
     if (shown.duration > 0) {
-        SeekBar("Position", { remote.position(shown) }, 0..shown.duration, null, preview) { remote.seek(shown, it) }
-        Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) {
-            Time { preview ?: remote.position(shown) }
-            Time { shown.duration }
-        }
+        SoundBars(
+            clip.url, false, shown.playing,
+            place = { (position() / length.toFloat()).coerceIn(0f, 1f) },
+            light = Scene.tint(clip.url).light,
+            label = "Position",
+            placeText = { clock(at(it)) },
+            onPreview = { preview = it?.let(::at) },
+            onSeek = { remote.seek(shown, at(it)) }
+        )
     }
+    Text(
+        clip.title, Modifier.padding(top = 8.dp),
+        maxLines = 2,
+        overflow = TextOverflow.Ellipsis,
+        style = MaterialTheme.typography.titleLarge.copy(fontSize = 21.sp, lineHeight = 26.sp)
+    )
+    Note(clip.author, lines = 1)
+    if (shown.duration > 0) Times(shown.duration, position)
     if (shown.error) {
         Note("The video stopped. Press Play to try again.", color = Night.Error)
     }
     Row(
-        controls.fillMaxWidth().padding(top = 4.dp, bottom = 12.dp),
-        Arrangement.spacedBy(26.dp, Alignment.CenterHorizontally),
+        controls.fillMaxWidth().padding(top = 8.dp, bottom = 14.dp),
+        Arrangement.spacedBy(30.dp, Alignment.CenterHorizontally),
         Alignment.CenterVertically
     ) {
         Skip(forward = false) { remote.skip(shown, -Playback.SKIP_MS) }
-        PlayButton(shown.playing) { remote.toggle(shown, onOpen) }
+        PlayButton(shown.playing, 72.dp) { remote.toggle(shown, onOpen) }
         Skip(forward = true) { remote.skip(shown, Playback.SKIP_MS) }
     }
-    ToolRow("Speed", R.drawable.ic_speed) {
-        Stepper(
-            "speed", speedText(clip.speed),
-            { remote.setSpeed(clip, clip.speed + it * 0.05f) },
-            { open(Sheet.VideoSpeed(clip)) }
-        )
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        SpeedButton(clip.speed, Modifier.weight(1f)) { open(Sheet.VideoSpeed(clip)) }
+        SleepButton(Modifier.weight(1f), open)
     }
 }
 
@@ -317,7 +327,7 @@ private fun VideoCard(
 fun Picture(player: Player?, modifier: Modifier) = Box(
     modifier.fillMaxWidth().aspectRatio(16 / 9f).background(
         if (player == null) Night.Artwork else androidx.compose.ui.graphics.SolidColor(Color.Black),
-        RoundedCornerShape(14.dp)
+        PictureShape
     ),
     Alignment.Center
 ) {
