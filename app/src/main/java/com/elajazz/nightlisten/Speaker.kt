@@ -31,7 +31,7 @@ object Speaker {
     private const val GOOGLE = "com.google.android.tts"
     private const val KEPT_FILES = 12
     private const val START_SECONDS = 15L
-    private const val PIECE_SECONDS = 60L
+    private const val PIECE_SECONDS = 180L
     private lateinit var context: Context
     private lateinit var folder: File
     private var voice: TextToSpeech? = null
