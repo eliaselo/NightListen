@@ -226,7 +226,7 @@ fun SoundBars(
                 canvas.drawLines(lines, 0, n, paint)
             }
             val inside = { part: Float -> section != null && part in section }
-            bars(light.copy(alpha = 0.42f)) { it > now && !inside(it) }
+            bars(light.copy(alpha = 0.5f)) { it > now && !inside(it) }
             bars(Color.White) { it > now && inside(it) }
             bars(Night.Bright) { it <= now }
             if (section != null && round) {

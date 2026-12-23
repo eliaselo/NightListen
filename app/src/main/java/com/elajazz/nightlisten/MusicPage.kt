@@ -218,7 +218,8 @@ private fun SongTile(song: Song, current: Boolean, modifier: Modifier, onPlay: (
             val width = maxWidth
             if (current) Box(Modifier.size(width).border(3.dp, Night.Bright, CircleShape))
             Cover(song, width - 12.dp)
-            Box(Modifier.align(Alignment.BottomEnd).background(Night.Canvas, CircleShape)) {
+            Box(Modifier.align(Alignment.BottomEnd), Alignment.Center) {
+                Box(Modifier.size(38.dp).background(Night.Canvas, CircleShape))
                 Heart(notes.favourite, song.title) { toggleFavourite(song) }
             }
         }
@@ -229,7 +230,7 @@ private fun SongTile(song: Song, current: Boolean, modifier: Modifier, onPlay: (
                 Text(
                     song.title,
                     color = if (current) Night.Gold else Night.Ivory,
-                    maxLines = 1,
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                     style = MaterialTheme.typography.titleSmall
                 )
