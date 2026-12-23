@@ -111,6 +111,8 @@ class MainActivity : ComponentActivity() {
 
     override fun onStop() {
         Playback.videoVisible.value = false
+        // The player must let go of this picture's surface: it is dead when the screen comes back.
+        remote.player?.clearVideoSurface()
         remote.player = null
         connection?.let(MediaController::releaseFuture)
         connection = null

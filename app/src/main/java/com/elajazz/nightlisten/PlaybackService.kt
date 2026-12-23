@@ -321,9 +321,9 @@ class PlaybackService : MediaSessionService() {
 
     /** A few words in a language without a voice must not stop the whole book. */
     private fun skipUnreadable(error: PlaybackException) {
-        if (generateSequence<Throwable>(error) { it.cause }.none { it is NoVoice }) return
+        val missing = generateSequence<Throwable>(error) { it.cause }.filterIsInstance<NoVoice>().firstOrNull() ?: return
         val text = BookShelf.ready(Playback.bookOf(player.currentMediaItem?.mediaId) ?: return) ?: return
-        if (text.speech == Speech.English) return
+        if (missing.speech == text.speech) return
         scope.launch(Dispatchers.Main) {
             surround()
             if (!player.hasNextMediaItem()) return@launch

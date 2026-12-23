@@ -47,10 +47,14 @@ data class Shown(
  * Music shows the queue as it was left, and Play there brings it back.
  */
 class Remote {
-    var player: Player? = null
+    private var connected by mutableStateOf<Player?>(null)
+
+    /** A new one each time the screen comes back. */
+    var player: Player?
+        get() = connected
         set(value) {
-            field?.removeListener(listener)
-            field = value
+            connected?.removeListener(listener)
+            connected = value
             value?.addListener(listener)
             refresh()
         }

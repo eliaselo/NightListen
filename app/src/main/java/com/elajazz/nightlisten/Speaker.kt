@@ -17,14 +17,17 @@ import java.util.concurrent.TimeUnit
 import java.util.concurrent.TimeoutException
 import kotlinx.coroutines.flow.MutableStateFlow
 
-/** The phone has no English voice. */
-class NoVoice : IOException("No English voice")
+/** There is no voice for this language. */
+class NoVoice(val speech: Speech) : IOException("No voice for ${speech.name}")
 
 /**
  * The phone's own English voice and the app's Amharic one, written to small sound files. The player plays those like songs, so the
  * lock screen, speed, sleep timer and headphone buttons work for books too.
  */
 object Speaker {
+    /** Paused for now. The voice works, but is still robotic. True turns it on. */
+    const val AMHARIC_VOICE = false
+
     private const val GOOGLE = "com.google.android.tts"
     private const val KEPT_FILES = 12
     private const val START_SECONDS = 15L
@@ -56,11 +59,12 @@ object Speaker {
     private fun speak(text: String, file: File) {
         val partial = File(folder, "partial.wav")
         if (BookText.speechOf(text) == Speech.Amharic) {
+            if (!AMHARIC_VOICE) throw NoVoice(Speech.Amharic)
             AmharicVoice.write(context, text, partial)
             if (!partial.renameTo(file)) throw IOException("Could not keep the sound")
             return
         }
-        val voice = english() ?: throw NoVoice()
+        val voice = english() ?: throw NoVoice(Speech.English)
         val done = CompletableFuture<Unit>()
         voice.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
             override fun onStart(id: String?) = Unit

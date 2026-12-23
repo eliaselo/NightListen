@@ -54,7 +54,7 @@ fun BooksPage(
                 Text("Listen to a book", style = MaterialTheme.typography.headlineMedium)
                 Spacer(Modifier.height(6.dp))
                 Note(
-                    "Add a PDF or EPUB, in English or Amharic. Your phone's voice reads it aloud, " +
+                    "Add a PDF or EPUB in English. Your phone's voice reads it aloud, " +
                         "also when the phone is locked, and it remembers where you stopped."
                 )
             }
@@ -159,7 +159,12 @@ private fun BookCard(
     }
     val missing by Speaker.missing.collectAsState()
     text?.let { words ->
-        if (missing && words.speech == Speech.English) {
+        if (words.speech == Speech.Amharic && !Speaker.AMHARIC_VOICE) {
+            Note(
+                "Amharic books cannot be read aloud yet. The Amharic voice will come in a later update.",
+                Modifier.padding(top = 14.dp), Night.Ivory, 3
+            )
+        } else if (missing && words.speech == Speech.English) {
             NoVoiceNote(onAddVoice)
         } else {
             words.pieces.getOrNull(piece)?.let {

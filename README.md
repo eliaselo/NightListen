@@ -7,8 +7,8 @@ A small Android app with three tabs. Everything keeps playing when the phone is 
   favourites, sleep timer. Long recordings carry on where they stopped.
 - **Video** searches YouTube and plays videos and links, without an account. With the phone locked
   only the sound is loaded.
-- **Books** reads PDF and EPUB books aloud, in English and Amharic, and remembers the place. English
-  uses the phone's own voice; the Amharic voice is inside the app and works offline. Scanned pages
+- **Books** reads PDF and EPUB books aloud in English with the phone's own voice, and remembers
+  the place. An Amharic voice is built in but switched off with `AMHARIC_VOICE` in `Speaker.kt`. Scanned pages
   and books locked by a shop cannot be read.
 
 ## The code

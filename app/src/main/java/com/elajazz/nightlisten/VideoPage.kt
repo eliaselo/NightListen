@@ -31,6 +31,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -336,12 +337,14 @@ fun Picture(player: Player?, modifier: Modifier) = Box(
         player.addListener(listener)
         onDispose { player.removeListener(listener) }
     }
-    AndroidView(
-        ::TextureView,
-        // Tall videos fill the height, wide ones the width.
-        if (shape < 16 / 9f) Modifier.fillMaxHeight().aspectRatio(shape, true)
-        else Modifier.fillMaxWidth().aspectRatio(shape),
-        onRelease = player::clearVideoTextureView,
-        update = player::setVideoTextureView
-    )
+    // A fresh surface for each connection, so that the picture comes back after the phone was locked.
+    key(player) {
+        AndroidView(
+            { TextureView(it).also(player::setVideoTextureView) },
+            // Tall videos fill the height, wide ones the width.
+            if (shape < 16 / 9f) Modifier.fillMaxHeight().aspectRatio(shape, true)
+            else Modifier.fillMaxWidth().aspectRatio(shape),
+            onRelease = player::clearVideoTextureView
+        )
+    }
 }
