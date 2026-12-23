@@ -1,11 +1,15 @@
 # NightListen
 
-A small Android app with two tabs. Everything keeps playing when the phone is locked.
+A small Android app with three tabs. Everything keeps playing when the phone is locked.
 
 - **Music** plays the songs on the phone, and songs added from Google Drive or a memory card. A to B
   repeat with saved sections, speed for each song, equalizer, queue, playlists,
   favourites, sleep timer. Long recordings carry on where they stopped.
-- **Video** plays YouTube links. With the phone locked only the sound is loaded.
+- **Video** searches YouTube and plays videos and links, without an account. With the phone locked
+  only the sound is loaded.
+- **Books** reads PDF and EPUB books aloud, in English and Amharic, and remembers the place. English
+  uses the phone's own voice; the Amharic voice is inside the app and works offline. Scanned pages
+  and books locked by a shop cannot be read.
 
 ## The code
 
@@ -14,8 +18,11 @@ A small Android app with two tabs. Everything keeps playing when the phone is lo
   switched off with `PITCH_CHANGER` in `Playback.kt`.
 - `Library.kt`, `Store.kt`: finding songs, and what the app remembers
 - `VideoFinder.kt`, `YouTubeData.kt`: getting picture and sound from YouTube
+- `VideoSearch.kt`: YouTube search and its suggestions
+- `BookText.kt`, `BookShelf.kt`: getting the text out of books, cut into short pieces
+- `Speaker.kt`, `AmharicVoice.kt`: turning a piece into a sound file, which plays like a song
 - `Remote.kt`: everything the screen can ask the player
-- `NightScreen.kt`, `MusicPage.kt`, `VideoPage.kt`, `Sheets.kt`, `Parts.kt`, `Theme.kt`: the screen
+- `NightScreen.kt`, `MusicPage.kt`, `VideoPage.kt`, `BooksPage.kt`, `Sheets.kt`, `Parts.kt`, `Theme.kt`: the screen
 
 When YouTube changes and videos stop playing, first update `NewPipeExtractor` in
 `app/build.gradle.kts` to its [newest version](https://github.com/TeamNewPipe/NewPipeExtractor/releases).
@@ -31,7 +38,11 @@ GPL-3.0, see [LICENSE](LICENSE). The way sound is requested from YouTube is base
 YouTube links are read by [NewPipeExtractor](https://github.com/TeamNewPipe/NewPipeExtractor), and
 playback uses [AndroidX Media3](https://github.com/androidx/media). Pitch and speed are changed by
 [Rubber Band Library](https://breakfastquay.com/rubberband/) 4.0.0 by Particular Programs Ltd (GPL,
-unchanged, in `app/src/main/cpp/rubberband`). NightListen is not connected with any of these
+unchanged, in `app/src/main/cpp/rubberband`). The Amharic voice is
+[eSpeak NG](https://github.com/espeak-ng/espeak-ng) (GPL-3.0 or later, unchanged, in
+`app/src/main/cpp/espeak-ng`). Books are opened with
+[PdfBox-Android](https://github.com/TomRoush/PdfBox-Android) (Apache 2.0) and
+[jsoup](https://jsoup.org) (MIT). NightListen is not connected with any of these
 projects or with YouTube.
 
 The fonts are DM Sans and Instrument Serif (SIL Open Font License), and most icons come from

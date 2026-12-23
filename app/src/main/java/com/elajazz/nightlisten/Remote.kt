@@ -1,5 +1,6 @@
 package com.elajazz.nightlisten
 
+import android.os.Bundle
 import android.os.SystemClock
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
@@ -9,9 +10,11 @@ import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackParameters
 import androidx.media3.common.Player
+import androidx.media3.common.util.UnstableApi
+import androidx.media3.session.MediaController
 import kotlin.math.roundToInt
 
-enum class Tab { Music, Video }
+enum class Tab { Music, Video, Books }
 
 /** A short message at the bottom, with an optional way back. */
 data class Toast(val text: String, val undo: (() -> Unit)? = null, val shownAt: Long = SystemClock.uptimeMillis())
@@ -86,6 +89,11 @@ class Remote {
     // What the cards show
 
     val videoIsIn get() = Playback.isVideo(now.id)
+    val bookIsIn get() = Playback.isBook(now.id)
+    private val songIsIn get() = Playback.isSong(now.id)
+
+    /** The tab that belongs to the sound. */
+    val home get() = if (videoIsIn) Tab.Video else if (bookIsIn) Tab.Books else Tab.Music
 
     /** The song in the player, else the one that was left, else the first there is. */
     val song: Song?
@@ -115,6 +123,60 @@ class Remote {
         id, now.playing, now.buffering, 0,
         if (now.live) 0 else duration.takeIf { it > 0 } ?: now.duration, now.live, now.error
     )
+
+    // Books
+
+    /** The book in the player, else the last one used. */
+    val book: Book? get() = Store.data.books.run { find { it.id == Playback.bookOf(now.id) } ?: firstOrNull() }
+
+    fun isIn(book: Book) = Playback.bookOf(now.id) == book.id
+
+    fun piece(book: Book) = if (isIn(book)) Playback.pieceOf(now.id) else book.piece
+
+    fun toggle(book: Book) {
+        val p = player ?: return
+        when {
+            !isIn(book) -> play(book, book.piece)
+            now.playing -> p.pause()
+            p.playbackState == Player.STATE_ENDED -> play(book, 0)
+            else -> {
+                if (p.playbackState == Player.STATE_IDLE) p.prepare()
+                p.play()
+            }
+        }
+    }
+
+    /** Reads aloud from [piece] on. */
+    @androidx.annotation.OptIn(UnstableApi::class)
+    fun play(book: Book, piece: Int) {
+        val args = Bundle().apply {
+            putString(PlaybackService.EXTRA_BOOK, book.id)
+            putInt(PlaybackService.EXTRA_PIECE, piece)
+        }
+        (player as? MediaController)?.sendCustomCommand(PlaybackService.OPEN_BOOK, args)
+    }
+
+    /** Moves without starting a book that is silent. */
+    fun move(book: Book, piece: Int) {
+        val to = piece.coerceIn(0, book.pieces - 1)
+        if (isIn(book) && now.playing) play(book, to)
+        else {
+            if (isIn(book)) player?.clearMediaItems()
+            Store.edit { saved -> saved.withBook(book.id) { it.copy(piece = to) } }
+        }
+    }
+
+    fun setSpeed(book: Book, speed: Float) {
+        Store.edit { saved -> saved.withBook(book.id) { it.copy(speed = tidy(speed)) } }
+        if (isIn(book)) player?.playbackParameters = PlaybackParameters(tidy(speed))
+    }
+
+    fun remove(book: Book) {
+        if (isIn(book)) player?.clearMediaItems()
+        val before = Store.data.books
+        Store.edit { saved -> saved.copy(books = saved.books.filter { it.id != book.id }) }
+        say("Removed ${book.title}.") { Store.edit { it.copy(books = before) } }
+    }
 
     // Moving about
 
@@ -171,7 +233,7 @@ class Remote {
     /** Puts the queue back into the player, after a video or when the app has just opened. */
     private fun bringMusic(play: Boolean) {
         val p = player ?: return
-        if (now.id == null || videoIsIn) {
+        if (!songIsIn) {
             rememberShownSong()
             val queue = Store.data.queue
             val current = queue.ids.getOrNull(queue.index)
@@ -223,7 +285,7 @@ class Remote {
     }
 
     fun moveInQueue(from: Int, to: Int) {
-        if (!videoIsIn && now.id != null) {
+        if (songIsIn) {
             player?.moveMediaItem(from, to)
             return
         }
@@ -237,7 +299,7 @@ class Remote {
 
     fun addToQueue(song: Song, next: Boolean) {
         rememberShownSong()
-        if (!videoIsIn && now.id != null) {
+        if (songIsIn) {
             val p = player ?: return
             val at = if (next) p.currentMediaItemIndex + 1 else p.mediaItemCount
             p.addMediaItem(at, MediaItem.Builder().setMediaId(song.id).build())
@@ -256,7 +318,7 @@ class Remote {
 
     private fun changeOrder(change: (Queue) -> Queue) {
         Store.edit { it.copy(queue = change(it.queue)) }
-        if (videoIsIn) return
+        if (videoIsIn || bookIsIn) return
         player?.shuffleModeEnabled = Store.data.queue.shuffle
         player?.repeatMode = Store.data.queue.repeatMode
     }

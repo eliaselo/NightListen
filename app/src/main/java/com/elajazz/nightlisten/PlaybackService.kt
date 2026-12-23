@@ -7,9 +7,11 @@ import android.os.Bundle
 import android.os.Looper
 import android.os.SystemClock
 import android.util.Log
+import androidx.core.net.toUri
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
+import androidx.media3.common.MediaMetadata
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.PlaybackParameters
 import androidx.media3.common.Player
@@ -33,6 +35,7 @@ import androidx.media3.session.SessionCommand
 import androidx.media3.session.SessionError
 import androidx.media3.session.SessionResult
 import com.google.common.util.concurrent.ListenableFuture
+import java.io.IOException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -147,7 +150,13 @@ class PlaybackService : MediaSessionService() {
             val loop = Playback.loop.value
             if (loop?.id == mediaItem.mediaId) watchLoopEnd(loop) else Playback.loop.value = null
             applyMemory(mediaItem.mediaId)
+            stopAtEnd()
             saveQueue()
+            if (Playback.isBook(mediaItem.mediaId)) {
+                rememberPiece(mediaItem.mediaId)
+                // The list may not change while the player is still telling about it.
+                scope.launch(Dispatchers.Main) { surround() }
+            }
         }
 
         override fun onPositionDiscontinuity(
@@ -189,6 +198,7 @@ class PlaybackService : MediaSessionService() {
         override fun onPlayerError(error: PlaybackException) {
             when {
                 Playback.isVideo(player.currentMediaItem?.mediaId) -> renewExpiredLink(error)
+                Playback.isBook(player.currentMediaItem?.mediaId) -> skipUnreadable(error)
                 // One broken file must not stop the music.
                 ++failures < player.mediaItemCount && player.hasNextMediaItem() -> {
                     player.seekToNextMediaItem()
@@ -202,12 +212,17 @@ class PlaybackService : MediaSessionService() {
     private fun applyMemory(id: String) {
         val video = Store.data.videos.find { it.url == id }
         val notes = Store.data.notes(id)
-        val wanted = if (Playback.isVideo(id)) {
-            PlaybackParameters(video?.speed ?: 1f)
-        } else {
-            PlaybackParameters(notes.speed, Playback.pitchFactor(notes.pitch))
+        val book = Playback.bookOf(id)?.let { b -> Store.data.books.find { it.id == b } }
+        val wanted = when {
+            Playback.isVideo(id) -> PlaybackParameters(video?.speed ?: 1f)
+            Playback.isBook(id) -> PlaybackParameters(book?.speed ?: 1f)
+            else -> PlaybackParameters(notes.speed, Playback.pitchFactor(notes.pitch))
         }
-        val resume = if (Playback.isVideo(id)) video?.position ?: 0 else notes.position
+        val resume = when {
+            Playback.isVideo(id) -> video?.position ?: 0
+            Playback.isBook(id) -> 0
+            else -> notes.position
+        }
         val fromStart = player.currentPosition < 1000
         val changed = player.playbackParameters != wanted
         if (changed) player.playbackParameters = wanted
@@ -220,13 +235,14 @@ class PlaybackService : MediaSessionService() {
 
     private fun save() {
         val id = player.currentMediaItem?.mediaId ?: return
+        if (Playback.isBook(id)) return rememberPiece(id)
         remember(id, if (player.playbackState == Player.STATE_ENDED) 0 else player.currentPosition)
         saveQueue()
     }
 
     private fun saveQueue() {
         val id = player.currentMediaItem?.mediaId
-        if (id == null || Playback.isVideo(id)) return
+        if (id == null || !Playback.isSong(id)) return
         val ids = List(player.mediaItemCount) { player.getMediaItemAt(it).mediaId }
         val index = player.currentMediaItemIndex
         val position = player.currentPosition
@@ -236,12 +252,99 @@ class PlaybackService : MediaSessionService() {
     }
 
     private fun remember(id: String, position: Long) = Store.edit { saved ->
-        if (Playback.isVideo(id)) {
+        if (Playback.isBook(id)) {
+            saved // Kept by piece, not by time
+        } else if (Playback.isVideo(id)) {
             saved.withVideo(id) { it.copy(position = Playback.resumeAt(position, it.duration)) }
         } else {
             val length = Library.song(id)?.duration ?: 0
             saved.withNotes(id) { it.copy(position = Playback.resumeAt(position, length)) }
         }
+    }
+
+    private fun rememberPiece(id: String) {
+        val book = Playback.bookOf(id) ?: return
+        val finished = player.playbackState == Player.STATE_ENDED && !player.hasNextMediaItem()
+        val piece = if (finished) 0 else Playback.pieceOf(id)
+        Store.edit { saved -> saved.withBook(book) { it.copy(piece = piece) } }
+    }
+
+    private fun piece(id: String, text: BookText, number: Int): MediaItem {
+        val cover = BookShelf.cover(id).takeIf { it.exists() }
+        val about = MediaMetadata.Builder()
+            .setTitle(text.title)
+            .setArtist(text.chapterAt(number)?.title ?: text.author)
+            .setArtworkUri(cover?.toUri())
+            .build()
+        return MediaItem.Builder()
+            .setMediaId(Playback.pieceId(id, number))
+            .setUri("${Playback.VOICE}://$id/$number")
+            .setMediaMetadata(about)
+            .build()
+    }
+
+    private suspend fun openBook(id: String, from: Int): SessionResult = try {
+        opening?.cancel()
+        val text = withContext(Dispatchers.IO) { BookShelf.text(id) }
+        val number = from.coerceIn(0, text.pieces.lastIndex)
+        save()
+        // The newest book is first, like the videos.
+        Store.edit { saved ->
+            val (this_, others) = saved.books.partition { it.id == id }
+            saved.copy(books = this_.map { it.copy(piece = number) } + others)
+        }
+        player.repeatMode = Player.REPEAT_MODE_OFF
+        player.shuffleModeEnabled = false
+        player.setMediaItem(piece(id, text, number))
+        player.prepare()
+        player.play()
+        SessionResult(SessionResult.RESULT_SUCCESS)
+    } catch (e: IOException) {
+        Log.w(TAG, "Could not open the book", e)
+        SessionResult(SessionError.ERROR_IO)
+    }
+
+    /**
+     * A book has thousands of pieces. The player holds only those around the present one, so the
+     * next is ready in time and the lock screen can go back and forward.
+     */
+    private fun surround() {
+        val id = player.currentMediaItem?.mediaId ?: return
+        val book = Playback.bookOf(id) ?: return
+        val text = BookShelf.ready(book) ?: return
+        val here = Playback.pieceOf(id)
+        while (player.currentMediaItemIndex > 1) player.removeMediaItem(0)
+        if (player.currentMediaItemIndex == 0 && here > 0) player.addMediaItem(0, piece(book, text, here - 1))
+        var end = here + player.mediaItemCount - player.currentMediaItemIndex
+        while (end <= here + PIECES_AHEAD && end < text.pieces.size) player.addMediaItem(piece(book, text, end++))
+    }
+
+    /** A few words in a language without a voice must not stop the whole book. */
+    private fun skipUnreadable(error: PlaybackException) {
+        if (generateSequence<Throwable>(error) { it.cause }.none { it is NoVoice }) return
+        val text = BookShelf.ready(Playback.bookOf(player.currentMediaItem?.mediaId) ?: return) ?: return
+        if (text.speech == Speech.English) return
+        scope.launch(Dispatchers.Main) {
+            surround()
+            if (!player.hasNextMediaItem()) return@launch
+            player.seekToNextMediaItem()
+            player.prepare()
+        }
+    }
+
+    /** For a book, the end of a song is the end of its chapter. */
+    private fun stopAtEnd() {
+        val id = player.currentMediaItem?.mediaId
+        val text = Playback.bookOf(id)?.let(BookShelf::ready)
+        player.pauseAtEndOfMediaItems = Playback.sleep.value == Sleep.EndOfSong &&
+            (text == null || text.endsChapter(Playback.pieceOf(id)))
+    }
+
+    private fun skip(forward: Boolean) = when {
+        !Playback.isBook(player.currentMediaItem?.mediaId) ->
+            if (forward) player.seekForward() else player.seekBack()
+        forward -> player.seekToNextMediaItem()
+        else -> player.seekToPrevious() // First to the start of this piece, then to the one before
     }
 
     private fun watchLoopEnd(loop: Loop?) {
@@ -265,7 +368,7 @@ class PlaybackService : MediaSessionService() {
 
     private suspend fun runSleepTimer(sleep: Sleep) {
         player.volume = 1f
-        player.pauseAtEndOfMediaItems = sleep == Sleep.EndOfSong
+        stopAtEnd()
         if (sleep !is Sleep.At) return
         while (true) {
             val left = sleep.end - SystemClock.elapsedRealtime()
@@ -354,7 +457,7 @@ class PlaybackService : MediaSessionService() {
                 .add(BACK)
                 .add(FORWARD)
             // Only NightListen's own screen may open new links.
-            if (controller.packageName == packageName) commands.add(OPEN)
+            if (controller.packageName == packageName) commands.add(OPEN).add(OPEN_BOOK)
             return MediaSession.ConnectionResult.AcceptedResultBuilder(session)
                 .setAvailableSessionCommands(commands.build())
                 .build()
@@ -367,9 +470,12 @@ class PlaybackService : MediaSessionService() {
             args: Bundle
         ): ListenableFuture<SessionResult> = scope.future {
             val url = args.getString(EXTRA_URL)
+            val book = args.getString(EXTRA_BOOK)
             when {
-                customCommand == BACK -> player.seekBack()
-                customCommand == FORWARD -> player.seekForward()
+                customCommand == BACK -> skip(forward = false)
+                customCommand == FORWARD -> skip(forward = true)
+                customCommand == OPEN_BOOK && book != null ->
+                    return@future openBook(book, args.getInt(EXTRA_PIECE))
                 customCommand == OPEN && url != null -> return@future open(url)
                 else -> return@future SessionResult(SessionError.ERROR_NOT_SUPPORTED)
             }
@@ -404,7 +510,11 @@ class PlaybackService : MediaSessionService() {
         val OPEN = SessionCommand("com.elajazz.nightlisten.OPEN", Bundle.EMPTY)
         val BACK = SessionCommand("com.elajazz.nightlisten.BACK", Bundle.EMPTY)
         val FORWARD = SessionCommand("com.elajazz.nightlisten.FORWARD", Bundle.EMPTY)
+        val OPEN_BOOK = SessionCommand("com.elajazz.nightlisten.OPEN_BOOK", Bundle.EMPTY)
         const val EXTRA_URL = "url"
+        const val EXTRA_BOOK = "book"
+        const val EXTRA_PIECE = "piece"
+        private const val PIECES_AHEAD = 2
         const val EXTRA_MESSAGE = "message"
         private const val TAG = "NightListen"
         private const val SAVE_EVERY_MS = 10_000L

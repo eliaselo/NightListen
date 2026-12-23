@@ -1,6 +1,8 @@
 package com.elajazz.nightlisten
 
+import android.content.ActivityNotFoundException
 import android.content.ComponentName
+import android.content.ContentResolver
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
@@ -15,6 +17,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.core.content.ContextCompat
+import androidx.core.content.IntentCompat
 import androidx.core.net.toUri
 import androidx.lifecycle.lifecycleScope
 import androidx.media3.common.util.UnstableApi
@@ -22,6 +25,7 @@ import androidx.media3.session.MediaController
 import androidx.media3.session.SessionResult
 import androidx.media3.session.SessionToken
 import com.google.common.util.concurrent.ListenableFuture
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 
 @UnstableApi
@@ -31,6 +35,8 @@ class MainActivity : ComponentActivity() {
     private var link by mutableStateOf(LinkState())
     private var waitingLink: String? = null
     private var openCount = 0
+    private var addingBook by mutableStateOf(false)
+    private var bookProblem by mutableStateOf<String?>(null)
     private var mayRead by mutableStateOf(false)
     private var adding by mutableStateOf(false)
 
@@ -47,6 +53,10 @@ class MainActivity : ComponentActivity() {
     private val chooseSongs =
         registerForActivityResult(ActivityResultContracts.OpenMultipleDocuments(), ::add)
 
+    private val chooseBook = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) addBook(uri)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val clear = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
@@ -62,8 +72,14 @@ class MainActivity : ComponentActivity() {
                     onAdd = { chooseSongs.launch(arrayOf("audio/*", "application/ogg")) },
                     adding,
                     link,
-                    onLink = { link = LinkState(it) },
                     onOpen = ::open,
+                    addingBook = addingBook,
+                    bookProblem = bookProblem,
+                    // Some apps do not know that an EPUB is a book, so allow unnamed files too.
+                    onAddBook = {
+                        chooseBook.launch(arrayOf("application/pdf", "application/epub+zip", "application/octet-stream"))
+                    },
+                    onAddVoice = ::addVoice,
                     onRemove = { lifecycleScope.launch { Library.remove(this@MainActivity, it) } }
                 )
             }
@@ -78,6 +94,8 @@ class MainActivity : ComponentActivity() {
 
     override fun onStart() {
         super.onStart()
+        // A voice may have been added while the app was away
+        if (Speaker.missing.value) lookForVoice()
         findSongs() // Songs may have been added while the app was away
         Playback.videoVisible.value = remote.tab == Tab.Video
         val token = SessionToken(this, ComponentName(this, PlaybackService::class.java))
@@ -122,11 +140,57 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun readShared(intent: Intent) {
-        if (intent.action != Intent.ACTION_SEND) return
+        val file = when (intent.action) {
+            Intent.ACTION_VIEW -> intent.data
+            Intent.ACTION_SEND -> IntentCompat.getParcelableExtra(intent, Intent.EXTRA_STREAM, Uri::class.java)
+            else -> return
+        }
+        // Other apps may only hand over files that are theirs to give.
+        if (file != null && file.scheme == ContentResolver.SCHEME_CONTENT && file.authority?.startsWith(packageName) != true) {
+            remote.tab = Tab.Books
+            addBook(file)
+            return
+        }
         val text = intent.getStringExtra(Intent.EXTRA_TEXT) ?: return
         link = LinkState(YouTubeLink.find(text) ?: text)
         remote.tab = Tab.Video
         open(link.text)
+    }
+
+    private fun addBook(uri: Uri) {
+        if (addingBook) return
+        addingBook = true
+        bookProblem = null
+        lifecycleScope.launch {
+            try {
+                val book = BookShelf.add(applicationContext, uri)
+                Store.edit { it.copy(books = listOf(book) + it.books) }
+                remote.say("Added ${book.title}.")
+                if (BookShelf.text(book.id).speech == Speech.English) lookForVoice()
+            } catch (e: BookProblem) {
+                bookProblem = e.message
+            } finally {
+                addingBook = false
+            }
+        }
+    }
+
+    private fun lookForVoice() {
+        lifecycleScope.launch(Dispatchers.IO) { Speaker.check() }
+    }
+
+    private fun addVoice() {
+        for (way in Speaker.waysToAddVoice()) {
+            try {
+                startActivity(way)
+                return
+            } catch (_: ActivityNotFoundException) {
+                continue
+            } catch (_: SecurityException) {
+                continue
+            }
+        }
+        remote.say("Open the phone settings and look for Text-to-speech.")
     }
 
     private fun open(text: String) {

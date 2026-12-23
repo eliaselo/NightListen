@@ -14,8 +14,8 @@ android {
         applicationId = "com.elajazz.nightlisten"
         minSdk = 26
         targetSdk = 36
-        versionCode = 3
-        versionName = "0.2.1"
+        versionCode = 4
+        versionName = "0.3.0"
         ndk { abiFilters += setOf("arm64-v8a", "armeabi-v7a", "x86_64") }
     }
     buildTypes {
@@ -58,6 +58,10 @@ dependencies {
     // Finding the sound of a YouTube link
     implementation("com.github.TeamNewPipe:NewPipeExtractor:v0.27.2")
     implementation("com.squareup.okhttp3:okhttp:5.3.2")
+
+    // Reading the words of books
+    implementation("com.tom-roush:pdfbox-android:2.0.27.0")
+    implementation("org.jsoup:jsoup:1.22.2")
 
     // Screen
     implementation("androidx.activity:activity-compose:1.13.0")

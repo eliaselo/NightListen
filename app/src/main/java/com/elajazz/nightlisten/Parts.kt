@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -299,6 +300,8 @@ fun Field(
     onChange: (String) -> Unit,
     hint: String,
     modifier: Modifier = Modifier,
+    leading: (@Composable () -> Unit)? = null,
+    trailing: (@Composable () -> Unit)? = null,
     keyboardOptions: androidx.compose.foundation.text.KeyboardOptions =
         androidx.compose.foundation.text.KeyboardOptions.Default,
     onDone: () -> Unit = {}
@@ -306,6 +309,8 @@ fun Field(
     value, onChange,
     modifier.semantics { contentDescription = hint },
     placeholder = { Text(hint, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+    leadingIcon = leading,
+    trailingIcon = trailing,
     singleLine = true,
     shape = RoundedCornerShape(10.dp),
     keyboardOptions = keyboardOptions,
@@ -328,6 +333,7 @@ fun SeekBar(
     range: LongRange,
     loop: Loop? = null,
     preview: Long? = null,
+    text: (Long) -> String = ::clock,
     onSeek: (Long) -> Unit
 ) {
     var dragged by remember { mutableStateOf<Float?>(null) }
@@ -345,7 +351,7 @@ fun SeekBar(
             },
             modifier = Modifier.height(48.dp).semantics {
                 contentDescription = label
-                stateDescription = clock(shown.toLong())
+                stateDescription = text(shown.toLong())
             },
             valueRange = start..end,
             thumb = {
@@ -390,7 +396,7 @@ fun SeekBar(
         if (dragged != null) {
             val middle = 9.dp + (maxWidth - 18.dp) * part(shown.toLong())
             Text(
-                clock(shown.toLong()),
+                text(shown.toLong()),
                 Modifier
                     .width(76.dp)
                     .offset(
@@ -507,6 +513,54 @@ fun SwipeZone(
                 if (it.side == Side.Left) Spacer(Modifier.weight(1f))
             }
         }
+    }
+}
+
+private val web = LruCache<String, ImageBitmap>(60)
+
+/** The small picture of a video, with its length in the corner. */
+@Composable
+fun Thumbnail(url: String, duration: Long?, width: Dp) {
+    val picture by produceState(web[url], url) {
+        value = web[url] ?: withContext(Dispatchers.IO) { Thumbnails.load(url) }?.asImageBitmap()
+        value?.let { web.put(url, it) }
+    }
+    Box(
+        Modifier.width(width).aspectRatio(16 / 9f).clip(RoundedCornerShape(10.dp)).background(Night.Tile),
+        Alignment.BottomEnd
+    ) {
+        picture?.let { Image(it, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) }
+        if (duration != null) {
+            Text(
+                if (duration > 0) clock(duration) else "Live",
+                Modifier
+                    .padding(5.dp)
+                    .background(Night.Canvas.copy(alpha = 0.85f), RoundedCornerShape(5.dp))
+                    .padding(horizontal = 5.dp),
+                color = Color.White,
+                fontWeight = FontWeight.SemiBold,
+                style = MaterialTheme.typography.labelSmall
+            )
+        }
+    }
+}
+
+/** The front of a book, or a tile with a book on it. */
+@Composable
+fun BookCover(book: Book, width: Dp) {
+    val picture by produceState(web[book.id], book.id) {
+        value = web[book.id] ?: withContext(Dispatchers.IO) {
+            android.graphics.BitmapFactory.decodeFile(BookShelf.cover(book.id).path)
+        }?.asImageBitmap()
+        value?.let { web.put(book.id, it) }
+    }
+    Box(
+        Modifier.width(width).aspectRatio(0.7f).clip(RoundedCornerShape(8.dp)).background(Night.Artwork),
+        Alignment.Center
+    ) {
+        val found = picture
+        if (found != null) Image(found, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+        else Icon(painterResource(R.drawable.ic_book), null, Modifier.size(width * 0.42f), Night.Gold)
     }
 }
 

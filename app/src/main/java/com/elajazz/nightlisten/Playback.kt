@@ -37,6 +37,17 @@ object Playback {
 
     fun isVideo(id: String?) = id != null && id.startsWith("https://")
 
+    // A piece of a book is called "book:<book>#<number>" in the player.
+    private const val BOOK = "book:"
+
+    /** Addresses that [Speaker] turns into sound. */
+    const val VOICE = "voice"
+    fun isBook(id: String?) = id != null && id.startsWith(BOOK)
+    fun isSong(id: String?) = id != null && !isVideo(id) && !isBook(id)
+    fun pieceId(book: String, piece: Int) = "$BOOK$book#$piece"
+    fun bookOf(id: String?) = id?.takeIf(::isBook)?.removePrefix(BOOK)?.substringBefore('#')
+    fun pieceOf(id: String?) = id?.takeIf(::isBook)?.substringAfter('#')?.toIntOrNull() ?: 0
+
     /** Volume while the sleep timer runs out. */
     fun volume(millisecondsLeft: Long) = (millisecondsLeft / FADE_MS).coerceIn(0f, 1f)
 

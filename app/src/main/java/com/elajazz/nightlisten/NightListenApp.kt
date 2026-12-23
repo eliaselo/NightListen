@@ -9,6 +9,9 @@ class NightListenApp : Application() {
     override fun onCreate() {
         super.onCreate()
         Store.load(this)
+        BookShelf.start(this)
+        Speaker.start(this)
+        Thumbnails.start(this)
         Playback.equalizer.value = Store.data.equalizer
         NewPipe.init(HttpDownloader(), Localization("en", "US"), ContentCountry("US"))
     }

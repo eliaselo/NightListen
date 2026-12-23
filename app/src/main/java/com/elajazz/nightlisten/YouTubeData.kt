@@ -25,6 +25,8 @@ object YouTubeData {
     }
 
     private fun prepare(spec: DataSpec): DataSpec {
+        // A piece of a book: wait until the voice has made the sound.
+        if (spec.uri.scheme == Playback.VOICE) return spec.withUri(Speaker.sound(spec.uri))
         // Live streams put their details in the path instead, and need no changes.
         if (spec.uri.path != "/videoplayback") return spec
         val uri = spec.uri.buildUpon()

@@ -37,6 +37,16 @@ data class Video(
     val speed: Float = 1f
 )
 
+/** Where the words are is up to [BookShelf]. [piece] is the place in the book, counted in pieces. */
+data class Book(
+    val id: String,
+    val title: String,
+    val author: String,
+    val pieces: Int,
+    val piece: Int = 0,
+    val speed: Float = 1f
+)
+
 data class Queue(
     val ids: List<String> = emptyList(),
     val index: Int = 0,
@@ -53,7 +63,10 @@ data class Saved(
     val videos: List<Video> = emptyList(),
     val queue: Queue = Queue(),
     val equalizer: List<Int> = List(5) { 0 },
-    val tipShown: Boolean = false
+    val tipShown: Boolean = false,
+    val books: List<Book> = emptyList(),
+    /** The last things searched for on YouTube, newest first. */
+    val searches: List<String> = emptyList()
 ) {
     fun notes(id: String?) = songs[id] ?: SongNotes()
 
@@ -62,6 +75,9 @@ data class Saved(
 
     fun withVideo(url: String, change: (Video) -> Video) =
         copy(videos = videos.map { if (it.url == url) change(it) else it })
+
+    fun withBook(id: String, change: (Book) -> Book) =
+        copy(books = books.map { if (it.id == id) change(it) else it })
 }
 
 /** Keeps everything in one small file on the phone. Use it from the main thread only. */
@@ -140,6 +156,11 @@ object Store {
             .put("shuffle", saved.queue.shuffle).put("repeatSong", saved.queue.repeatSong))
         .put("equalizer", JSONArray(saved.equalizer))
         .put("tipShown", saved.tipShown)
+        .put("books", JSONArray(saved.books.map {
+            JSONObject().put("id", it.id).put("title", it.title).put("author", it.author)
+                .put("pieces", it.pieces).put("piece", it.piece).put("speed", it.speed.toDouble())
+        }))
+        .put("searches", JSONArray(saved.searches))
         .toString()
 
     internal fun read(text: String): Saved {
@@ -176,7 +197,15 @@ object Store {
                 queue.getBoolean("repeatSong")
             ),
             equalizer = json.getJSONArray("equalizer").let { a -> List(a.length(), a::getInt) },
-            tipShown = json.getBoolean("tipShown")
+            tipShown = json.getBoolean("tipShown"),
+            // Not there in files from before 0.3.0
+            books = json.optJSONArray("books")?.objects().orEmpty().map {
+                Book(
+                    it.getString("id"), it.getString("title"), it.getString("author"),
+                    it.getInt("pieces"), it.getInt("piece"), it.getDouble("speed").toFloat()
+                )
+            },
+            searches = json.optJSONArray("searches")?.strings().orEmpty()
         )
     }
 

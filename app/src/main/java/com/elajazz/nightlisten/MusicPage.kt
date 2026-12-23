@@ -332,7 +332,7 @@ private fun MusicCard(
     }
 }
 
-private fun sleepText(sleep: Sleep) = when (sleep) {
+internal fun sleepText(sleep: Sleep) = when (sleep) {
     Sleep.Off -> "Sleep"
     Sleep.EndOfSong -> "At end"
     is Sleep.At -> {
@@ -342,7 +342,7 @@ private fun sleepText(sleep: Sleep) = when (sleep) {
 }
 
 @Composable
-private fun Extra(text: String, icon: Int, on: Boolean, modifier: Modifier, onClick: () -> Unit) =
+fun Extra(text: String, icon: Int, on: Boolean, modifier: Modifier, onClick: () -> Unit) =
     BoxButton(
         text, modifier, icon,
         color = if (on) Night.Gold else Night.Icon,

@@ -55,6 +55,8 @@ sealed interface Sheet {
     data class PitchChoice(val song: Song) : Sheet
     data class SongSpeed(val song: Song) : Sheet
     data class VideoSpeed(val video: Video) : Sheet
+    data class BookSpeed(val book: Book) : Sheet
+    data class Chapters(val book: Book) : Sheet
     data object Equalizer : Sheet
     data object SleepTimer : Sheet
     data object SongQueue : Sheet
@@ -109,6 +111,17 @@ fun SheetHost(sheet: Sheet?, remote: Remote, open: (Sheet?) -> Unit, removeSong:
                     Note("Kept for this video only.")
                 }
 
+                is Sheet.BookSpeed -> {
+                    Title("Speed", close)
+                    val now = Store.data.books.find { it.id == sheet.book.id }?.speed ?: 1f
+                    Choices(SPEEDS, now, ::speedText) {
+                        remote.setSpeed(sheet.book, it)
+                        close()
+                    }
+                    Note("Kept for this book only.")
+                }
+
+                is Sheet.Chapters -> ChaptersSheet(sheet.book, remote, close)
                 Sheet.Equalizer -> EqualizerSheet(remote, close)
                 Sheet.SleepTimer -> SleepSheet(remote, close)
                 Sheet.SongQueue -> QueueSheet(remote, close)
@@ -225,7 +238,13 @@ private fun SleepSheet(remote: Remote, close: () -> Unit) {
         remote.say(message)
     }
     Option("Off", sleep == Sleep.Off) { choose(Sleep.Off, "Sleep timer is off.") }
-    Option("End of song", sleep == Sleep.EndOfSong) {
+    val pages = remote.book?.takeIf { remote.home == Tab.Books }?.let { BookShelf.ready(it.id) }?.pages
+    val end = when (pages) {
+        null -> if (remote.home == Tab.Books) "End of chapter" else "End of song"
+        true -> "End of page"
+        false -> "End of chapter"
+    }
+    Option(end, sleep == Sleep.EndOfSong) {
         choose(Sleep.EndOfSong, "The sound will stop when this ends.")
     }
     listOf(15 to "15 minutes", 30 to "30 minutes", 60 to "1 hour").forEach { (minutes, text) ->
@@ -236,6 +255,25 @@ private fun SleepSheet(remote: Remote, close: () -> Unit) {
     }
     Spacer(Modifier.heightIn(min = 8.dp))
     Note("With a time, the sound fades out slowly over the last 30 seconds.")
+}
+
+@Composable
+private fun ChaptersSheet(book: Book, remote: Remote, close: () -> Unit) {
+    val text = BookShelf.ready(book.id)
+    Title(if (text?.pages == true) "Pages" else "Chapters", close)
+    if (text == null || text.chapters.isEmpty()) {
+        Note("This book has no list of chapters. Use the slider to move.")
+        return
+    }
+    val now = text.chapters.indexOfLast { it.start <= remote.piece(book) }
+    LazyColumn(state = rememberLazyListState(now.coerceAtLeast(0))) {
+        itemsIndexed(text.chapters) { i, chapter ->
+            Option(chapter.title, i == now) {
+                remote.play(book, chapter.start)
+                close()
+            }
+        }
+    }
 }
 
 @Composable

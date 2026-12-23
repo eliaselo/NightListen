@@ -57,14 +57,19 @@ fun NightScreen(
     onAdd: () -> Unit,
     adding: Boolean,
     link: LinkState,
-    onLink: (String) -> Unit,
     onOpen: (String) -> Unit,
+    addingBook: Boolean,
+    bookProblem: String?,
+    onAddBook: () -> Unit,
+    onAddVoice: () -> Unit,
     onRemove: (Song) -> Unit
 ) {
     var sheet by remember { mutableStateOf<Sheet?>(null) }
     val music = rememberLazyListState()
     val video = rememberLazyListState()
+    val books = rememberLazyListState()
     val scope = rememberCoroutineScope()
+    val search = remember { VideoSearch(scope) }
     LaunchedEffect(remote.now.playing, remote.player) {
         while (remote.now.playing) {
             delay(250)
@@ -88,7 +93,8 @@ fun NightScreen(
             Column(Modifier.padding(horizontal = 14.dp)) {
                 Header()
                 Tabs(remote.tab) { remote.tab = it }
-                val list = if (remote.tab == Tab.Music) music else video
+                val lists = mapOf(Tab.Music to music, Tab.Video to video, Tab.Books to books)
+                val list = lists.getValue(remote.tab)
                 var listTop by remember { mutableFloatStateOf(0f) }
                 var controlsBottom by remember { mutableFloatStateOf(Float.MAX_VALUE) }
                 val controls = Modifier.onGloballyPositioned {
@@ -97,21 +103,25 @@ fun NightScreen(
                 Box(
                     Modifier.weight(1f).onGloballyPositioned { listTop = it.boundsInWindow().top }
                 ) {
-                    if (remote.tab == Tab.Music) {
-                        MusicPage(remote, music, mayRead, onAllow, onAdd, adding, { sheet = it }, controls)
-                    } else {
-                        VideoPage(remote, video, link, onLink, onOpen, { sheet = it }, controls)
+                    when (remote.tab) {
+                        Tab.Music ->
+                            MusicPage(remote, music, mayRead, onAllow, onAdd, adding, { sheet = it }, controls)
+                        Tab.Video -> VideoPage(remote, video, search, link, onOpen, { sheet = it }, controls)
+                        Tab.Books -> BooksPage(
+                            remote, books, addingBook, bookProblem, onAddBook, onAddVoice, { sheet = it }, controls
+                        )
                     }
                 }
-                val home = if (remote.videoIsIn) Tab.Video else Tab.Music
+                val home = remote.home
                 val scrolled by remember(list) {
                     derivedStateOf { list.firstVisibleItemIndex > 0 || controlsBottom < listTop + 20 }
                 }
-                val away = remote.tab != home || scrolled
+                val away = remote.tab != home || scrolled || remote.tab == Tab.Video && search.open
                 if (remote.now.id != null && away) {
                     MiniPlayer(remote, home, onOpen) {
                         remote.tab = home
-                        scope.launch { (if (home == Tab.Music) music else video).scrollToItem(0) }
+                        if (home == Tab.Video) search.open = false
+                        scope.launch { lists.getValue(home).scrollToItem(0) }
                     }
                 }
             }
@@ -154,7 +164,11 @@ private fun Tabs(tab: Tab, onTab: (Tab) -> Unit) {
                 Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
                 Alignment.CenterVertically
             ) {
-                val icon = if (it == Tab.Music) R.drawable.ic_music else R.drawable.ic_video
+                val icon = when (it) {
+                    Tab.Music -> R.drawable.ic_music
+                    Tab.Video -> R.drawable.ic_video
+                    Tab.Books -> R.drawable.ic_book
+                }
                 Icon(painterResource(icon), null, Modifier.size(18.dp), color)
                 Text(it.name, color = color, style = MaterialTheme.typography.labelLarge)
             }
@@ -164,8 +178,10 @@ private fun Tabs(tab: Tab, onTab: (Tab) -> Unit) {
 
 @Composable
 private fun MiniPlayer(remote: Remote, home: Tab, onOpen: (String) -> Unit, onShow: () -> Unit) {
-    val shown = (if (home == Tab.Video) remote.video else remote.music) ?: return
-    val title = if (home == Tab.Video) remote.clip?.title else remote.song?.title
+    val book = remote.book.takeIf { home == Tab.Books }
+    val shown = (if (home == Tab.Video) remote.video else remote.music).takeIf { home != Tab.Books }
+    if (shown == null && book == null) return
+    val title = book?.title ?: if (home == Tab.Video) remote.clip?.title else remote.song?.title
     val shape = RoundedCornerShape(16.dp)
     Row(
         Modifier
@@ -187,12 +203,18 @@ private fun MiniPlayer(remote: Remote, home: Tab, onOpen: (String) -> Unit, onSh
                 overflow = TextOverflow.Ellipsis,
                 style = MaterialTheme.typography.titleSmall
             )
-            Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                Time { remote.position(shown) }
-                Note("of ${clock(shown.duration)}", lines = 1)
+            if (shown != null) {
+                Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                    Time { remote.position(shown) }
+                    Note("of ${clock(shown.duration)}", lines = 1)
+                }
+            } else if (book != null) {
+                Note(placeText(book, remote.piece(book)), lines = 1)
             }
         }
-        PlayButton(shown.playing, 48.dp) { remote.toggle(shown, onOpen) }
+        PlayButton(remote.now.playing, 48.dp) {
+            if (shown != null) remote.toggle(shown, onOpen) else if (book != null) remote.toggle(book)
+        }
     }
 }
 
