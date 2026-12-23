@@ -33,7 +33,9 @@ object Levels : TeeAudioProcessor.AudioBufferSink {
     private var count = 0
     private var next = 0L
 
+    // Only the player's own thread uses these.
     private val recent = FloatArray(Spectrum.SIZE)
+    private val measured = FloatArray(Spectrum.BANDS)
     private var at = 0
     private var fresh = 0
     private var rate = 44_100
@@ -65,10 +67,10 @@ object Levels : TeeAudioProcessor.AudioBufferSink {
         next = clock()
     }
 
-    @Synchronized
+    /** Measuring takes a while, so the screen must not have to wait for it. */
     override fun handleBuffer(buffer: ByteBuffer) {
         if (!watched) {
-            count = 0
+            forget()
             return
         }
         buffer.order(ByteOrder.nativeOrder())
@@ -80,13 +82,24 @@ object Levels : TeeAudioProcessor.AudioBufferSink {
             at = (at + 1) % recent.size
             if (++fresh < hop) continue
             fresh = 0
-            next = max(next, clock())
-            newest = (newest + 1) % KEPT
-            count = minOf(count + 1, KEPT)
-            times[newest] = next
-            spectrum.measure(recent, at, measures[newest])
-            next += 1000 / PER_SECOND
+            spectrum.measure(recent, at, measured)
+            keep()
         }
+    }
+
+    @Synchronized
+    private fun forget() {
+        count = 0
+    }
+
+    @Synchronized
+    private fun keep() {
+        next = max(next, clock())
+        newest = (newest + 1) % KEPT
+        count = minOf(count + 1, KEPT)
+        times[newest] = next
+        measured.copyInto(measures[newest])
+        next += 1000 / PER_SECOND
     }
 
     /** Puts what is heard now into [out], from low to high notes, each from 0 to 1. */

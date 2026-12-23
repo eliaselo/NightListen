@@ -210,7 +210,10 @@ class PlaybackService : MediaSessionService() {
         }
 
         override fun onPlayerError(error: PlaybackException) {
+            Log.w(TAG, "The player stopped", error)
             when {
+                // A busy phone was too slow to let go of the picture when it was locked.
+                error.errorCode == PlaybackException.ERROR_CODE_TIMEOUT -> player.prepare()
                 Playback.isVideo(player.currentMediaItem?.mediaId) -> renewExpiredLink(error)
                 Playback.isBook(player.currentMediaItem?.mediaId) -> skipUnreadable(error)
                 // One broken file must not stop the music.
