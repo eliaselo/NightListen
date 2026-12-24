@@ -331,12 +331,13 @@ class Remote {
     /** To the video [by] places further in the queue. */
     fun step(by: Int, openVideo: (String) -> Unit) {
         val queue = Store.data.videoQueue
-        val here = queue.indexOf(clip?.url)
+        // Counts from the video on the screen, also while it is still being looked for.
+        val here = queue.indexOf(coming?.url ?: clip?.url)
         val to = queue.videos.getOrNull(here + by) ?: return
         if (here < 0) return
         val p = player
         // The one that is ready starts at once.
-        val ready = p != null && videoIsIn && p.currentMediaItemIndex + by in 0 until p.mediaItemCount &&
+        val ready = p != null && videoIsIn && coming == null && p.currentMediaItemIndex + by in 0 until p.mediaItemCount &&
             p.getMediaItemAt(p.currentMediaItemIndex + by).mediaId == to.url
         if (p != null && ready) {
             p.seekToDefaultPosition(p.currentMediaItemIndex + by)

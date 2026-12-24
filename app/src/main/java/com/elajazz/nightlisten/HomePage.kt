@@ -112,6 +112,7 @@ fun movesOf(thing: Playable, remote: Remote, find: (String) -> Unit): Moves {
             when {
                 shown.live -> "Live"
                 remote.coming?.url == shown.id && shown.duration <= 0 -> "One moment…"
+                shown.duration <= 0 -> clock(remote.position(shown))
                 else -> "${clock(remote.position(shown))} of ${clock(shown.duration)}"
             }
         },
