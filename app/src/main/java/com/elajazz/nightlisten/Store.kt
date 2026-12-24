@@ -19,7 +19,14 @@ import org.json.JSONObject
 /** A named A to B section. Times are in milliseconds, here and everywhere else. */
 data class Part(val name: String, val a: Long, val b: Long)
 
-/** What the app remembers about one song. */
+/** A song, a video or a book. The [key] is its place in [Saved.recent] and [Saved.songs]. */
+sealed interface Playable {
+    val key: String
+    val title: String
+    val by: String
+}
+
+/** What the app remembers about one song. The heart is also kept for videos and books. */
 data class SongNotes(
     val favourite: Boolean = false,
     val pitch: Int = 0,
@@ -30,22 +37,28 @@ data class SongNotes(
 
 data class Video(
     val url: String,
-    val title: String,
+    override val title: String,
     val author: String,
     val duration: Long,
     val position: Long = 0,
     val speed: Float = 1f
-)
+) : Playable {
+    override val key get() = url
+    override val by get() = author
+}
 
 /** Where the words are is up to [BookShelf]. [piece] is the place in the book, counted in pieces. */
 data class Book(
     val id: String,
-    val title: String,
+    override val title: String,
     val author: String,
     val pieces: Int,
     val piece: Int = 0,
     val speed: Float = 1f
-)
+) : Playable {
+    override val key get() = Playback.bookKey(id)
+    override val by get() = author
+}
 
 /** YouTube videos that play one after the other. [source] is the playlist they came from, if any. */
 data class VideoQueue(val name: String = "", val source: String = "", val videos: List<Hit> = emptyList()) {
@@ -83,18 +96,26 @@ data class Saved(
     /** The [Narrator] for all books. Empty for the phone's own choice. */
     val voice: String = "",
     val videoQueue: VideoQueue = VideoQueue(),
-    val lists: List<VideoList> = emptyList()
+    val lists: List<VideoList> = emptyList(),
+    /** What was played last, newest first: ids of songs, addresses of videos and [Playback.bookKey]s. */
+    val recent: List<String> = emptyList()
 ) {
     fun notes(id: String?) = songs[id] ?: SongNotes()
 
     fun withNotes(id: String, change: (SongNotes) -> SongNotes) =
         copy(songs = songs + (id to change(notes(id))))
 
+    fun withRecent(id: String) = copy(recent = (listOf(id) + (recent - id)).take(MOST_RECENT))
+
     fun withVideo(url: String, change: (Video) -> Video) =
         copy(videos = videos.map { if (it.url == url) change(it) else it })
 
     fun withBook(id: String, change: (Book) -> Book) =
         copy(books = books.map { if (it.id == id) change(it) else it })
+
+    private companion object {
+        const val MOST_RECENT = 20
+    }
 }
 
 /** Keeps everything in one small file on the phone. Use it from the main thread only. */
@@ -189,6 +210,7 @@ object Store {
             JSONObject().put("url", it.url).put("name", it.name).put("author", it.author)
                 .put("count", it.count).put("picture", it.picture)
         }))
+        .put("recent", JSONArray(saved.recent))
         .toString()
 
     internal fun read(text: String): Saved {
@@ -247,7 +269,9 @@ object Store {
                     it.getString("url"), it.getString("name"), it.getString("author"),
                     it.getLong("count"), it.getString("picture")
                 )
-            }
+            },
+            // Not there in files from before 0.6.0
+            recent = json.optJSONArray("recent")?.strings().orEmpty()
         )
     }
 

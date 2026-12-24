@@ -29,14 +29,19 @@ import kotlinx.coroutines.withContext
 data class Song(
     val id: String,
     val uri: String,
-    val title: String,
+    override val title: String,
     val artist: String,
     val album: String,
     val folder: String,
     val duration: Long,
     /** Copied into the app with "Add songs", so the app may delete it too. */
-    val added: Boolean = false
-) {
+    val added: Boolean = false,
+    /** When it came to this phone, in seconds. */
+    val since: Long = 0
+) : Playable {
+    override val key get() = id
+    override val by get() = artist
+
     fun toMediaItem(): MediaItem = MediaItem.Builder()
         .setMediaId(id)
         .setUri(uri)
@@ -82,7 +87,7 @@ object Library {
         val columns = arrayOf(
             MediaStore.Audio.Media._ID, path, MediaStore.Audio.Media.TITLE,
             MediaStore.Audio.Media.ARTIST, MediaStore.Audio.Media.ALBUM,
-            MediaStore.Audio.Media.DURATION
+            MediaStore.Audio.Media.DURATION, MediaStore.Audio.Media.DATE_ADDED
         )
         val wanted = "${MediaStore.Audio.Media.IS_RINGTONE} = 0 AND " +
             "${MediaStore.Audio.Media.IS_NOTIFICATION} = 0 AND " +
@@ -100,7 +105,8 @@ object Library {
                             artist = named(row.getString(3), "Unknown artist"),
                             album = named(row.getString(4), "Unknown album"),
                             folder = file.parentFile?.name.orEmpty(),
-                            duration = row.getLong(5)
+                            duration = row.getLong(5),
+                            since = row.getLong(6)
                         )
                     )
                 }
@@ -130,7 +136,8 @@ object Library {
                 album = named(tag(MediaMetadataRetriever.METADATA_KEY_ALBUM), "Unknown album"),
                 folder = "Added songs",
                 duration = tag(MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLongOrNull() ?: 0,
-                added = true
+                added = true,
+                since = file.lastModified() / 1000
             )
         } catch (e: RuntimeException) {
             Log.w(TAG, "Not a song: ${file.name}", e)

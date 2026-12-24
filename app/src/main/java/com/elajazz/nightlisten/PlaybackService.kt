@@ -161,6 +161,8 @@ class PlaybackService : MediaSessionService() {
             } else {
                 preparing?.cancel()
             }
+            val played = Playback.bookOf(mediaItem.mediaId)?.let(Playback::bookKey) ?: mediaItem.mediaId
+            if (Store.data.recent.firstOrNull() != played) Store.edit { it.withRecent(played) }
             applyMemory(mediaItem.mediaId)
             stopAtEnd()
             saveQueue()

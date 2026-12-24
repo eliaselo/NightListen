@@ -47,11 +47,11 @@ private const val FRAME_MS = 30L // Quick enough for the eye, and kind to the ba
 
 /** The ring is drawn in a space 340 wide: bars from [INNER] outwards, the cover inside. */
 private const val SPACE = 340f
-private const val INNER = 118f
-private const val LONGEST = 44f
+private const val INNER = 136f
+private const val LONGEST = 27f
 
 /** How much of the ring's width the cover may take. */
-const val COVER_PART = 0.62f
+const val COVER_PART = 0.75f
 
 /** Heights of the bars that stand still. Each song has its own. */
 internal fun restingBars(id: String): FloatArray {
@@ -138,7 +138,7 @@ fun SoundBars(
 
     val seek by rememberUpdatedState(onSeek)
     val preview by rememberUpdatedState(onPreview)
-    val shape = if (round) Modifier.fillMaxWidth().aspectRatio(1f) else Modifier.fillMaxWidth().height(56.dp)
+    val shape = if (round) Modifier.fillMaxWidth().aspectRatio(1f) else Modifier.fillMaxWidth().height(44.dp)
     Box(modifier.then(shape), Alignment.Center) {
         val paint = remember { Paint(Paint.ANTI_ALIAS_FLAG).apply { strokeCap = Paint.Cap.ROUND } }
         val lines = remember { FloatArray(BARS * 4) }
@@ -196,7 +196,7 @@ fun SoundBars(
             frame // Read here, so that a new frame only draws again
             val now = place()
             val unit = size.width / SPACE
-            paint.strokeWidth = (if (round) 4f else 2.4f) * unit
+            paint.strokeWidth = (if (round) 3.6f else 2f) * unit
             val canvas = drawContext.canvas.nativeCanvas
             fun bars(color: Color, chosen: (Float) -> Boolean) {
                 var n = 0
@@ -208,7 +208,7 @@ fun SoundBars(
                         val angle = part * 2 * PI - PI / 2
                         val x = cos(angle).toFloat() * unit
                         val y = sin(angle).toFloat() * unit
-                        val end = INNER + 4 + height * LONGEST
+                        val end = INNER + 3 + height * LONGEST
                         lines[n++] = center.x + x * INNER
                         lines[n++] = center.y + y * INNER
                         lines[n++] = center.x + x * end
@@ -226,17 +226,9 @@ fun SoundBars(
                 canvas.drawLines(lines, 0, n, paint)
             }
             val inside = { part: Float -> section != null && part in section }
-            bars(light.copy(alpha = 0.5f)) { it > now && !inside(it) }
+            bars(light.copy(alpha = 0.38f)) { it > now && !inside(it) }
             bars(Color.White) { it > now && inside(it) }
-            bars(Night.Bright) { it <= now }
-            if (section != null && round) {
-                drawArc(
-                    Color.White, section.start * 360 - 90, (section.endInclusive - section.start) * 360, false,
-                    center - Offset(INNER - 6, INNER - 6) * unit,
-                    androidx.compose.ui.geometry.Size(INNER - 6, INNER - 6) * 2f * unit,
-                    style = androidx.compose.ui.graphics.drawscope.Stroke(2.5f * unit)
-                )
-            }
+            bars(Night.Gold) { it <= now }
         }
         content()
     }

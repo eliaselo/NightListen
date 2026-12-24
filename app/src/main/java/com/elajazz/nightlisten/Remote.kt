@@ -16,7 +16,7 @@ import androidx.media3.session.SessionCommand
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
-enum class Tab { Music, Video, Books }
+enum class Tab { Home, Music, Video, Books }
 
 /** A short message at the bottom, with an optional way back. */
 data class Toast(val text: String, val undo: (() -> Unit)? = null, val shownAt: Long = SystemClock.uptimeMillis())
@@ -31,7 +31,7 @@ data class Now(
 )
 
 /**
- * What a card on the screen shows and moves: a song or a video. [left] is where it stopped, when
+ * What a player on the screen shows and moves: a song or a video. [left] is where it stopped, when
  * it is not in the player. [Remote.position] gives the place now.
  */
 data class Shown(
@@ -65,14 +65,26 @@ class Remote {
 
     /** Kept apart from [now], so that a moving slider does not redraw the whole screen. */
     private var place by mutableLongStateOf(0)
-    var tab by mutableStateOf(Tab.Music)
+    var tab by mutableStateOf(Tab.Home)
     var toast by mutableStateOf<Toast?>(null)
     private val listener = object : Player.Listener {
         override fun onEvents(player: Player, events: Player.Events) = refresh()
     }
 
+    /** The full-screen player covers the page. */
+    var open by mutableStateOf(false)
+
+    /** The video asked for, until the player has it. */
+    var coming by mutableStateOf<Hit?>(null)
+        private set
+
+    /** What the person has just chosen. The player can take a moment to follow. */
+    private var chosen by mutableStateOf<Tab?>(null)
+    private var chosenBook by mutableStateOf<String?>(null)
+
     fun refresh() {
         val p = player
+        val before = now.id
         now = if (p == null) Now() else Now(
             id = p.currentMediaItem?.mediaId,
             playing = p.playWhenReady && p.playbackState != Player.STATE_ENDED &&
@@ -83,6 +95,12 @@ class Remote {
             error = p.playerError != null
         )
         place = p?.currentPosition?.coerceAtLeast(0) ?: 0
+        val id = now.id ?: return
+        if (id == coming?.url) coming = null
+        if (id != before && coming == null) {
+            chosen = null
+            chosenBook = null
+        }
     }
 
     /** For the screen. Reading it redraws the reader as time passes. */
@@ -98,8 +116,55 @@ class Remote {
     val bookIsIn get() = Playback.isBook(now.id)
     private val songIsIn get() = Playback.isSong(now.id)
 
-    /** The tab that belongs to the sound. */
-    val home get() = if (videoIsIn) Tab.Video else if (bookIsIn) Tab.Books else Tab.Music
+    /** The kind of thing that is in the player. */
+    val sounding get() = if (videoIsIn) Tab.Video else if (bookIsIn) Tab.Books else Tab.Music
+
+    /** What the small and the full-screen player show. Without any sound it is what was played last. */
+    val thing: Playable?
+        get() = chosen?.let(::latest) ?: (if (now.id != null) latest(sounding) else null)
+            ?: Store.data.recent.firstNotNullOfOrNull { key -> find(key)?.let { latest(kindOf(it)) } }
+            ?: song ?: clip ?: book
+
+    private fun latest(kind: Tab): Playable? = when (kind) {
+        Tab.Video -> coming?.let { Video(it.url, it.title, it.author, it.duration) } ?: clip
+        Tab.Books -> book
+        else -> song
+    }
+
+    fun kindOf(thing: Playable) = when (thing) {
+        is Song -> Tab.Music
+        is Video -> Tab.Video
+        is Book -> Tab.Books
+    }
+
+    /** The picture of the video is on the screen. */
+    val watching get() = open && videoIsIn && thing is Video
+
+    fun find(key: String): Playable? = when {
+        Playback.isVideo(key) -> Store.data.videos.find { it.url == key }
+        Playback.isBook(key) -> Store.data.books.find { it.id == Playback.bookOf(key) }
+        else -> Library.song(key)
+    }
+
+    /** One song, one book and one video to carry on with. The last one played is first. */
+    val unfinished: List<Playable>
+        get() {
+            val recent = Store.data.recent
+            return listOfNotNull(song, book, clip)
+                .sortedBy { recent.indexOf(it.key).let { at -> if (at < 0) recent.size else at } }
+        }
+
+    /** Shows the video that is being looked for. */
+    fun expect(video: Hit) {
+        coming = video.takeIf { it.url != now.id }
+        chosen = Tab.Video
+    }
+
+    /** Stops waiting for a video that did not come. */
+    fun giveUp() {
+        coming = null
+        chosen = null
+    }
 
     /** The song in the player, else the one that was left, else the first there is. */
     val song: Song?
@@ -133,7 +198,10 @@ class Remote {
     // Books
 
     /** The book in the player, else the last one used. */
-    val book: Book? get() = Store.data.books.run { find { it.id == Playback.bookOf(now.id) } ?: firstOrNull() }
+    val book: Book?
+        get() = Store.data.books.run {
+            find { it.id == chosenBook } ?: find { it.id == Playback.bookOf(now.id) } ?: firstOrNull()
+        }
 
     fun isIn(book: Book) = Playback.bookOf(now.id) == book.id
 
@@ -161,6 +229,9 @@ class Remote {
     /** Reads aloud from [piece] on. */
     @androidx.annotation.OptIn(UnstableApi::class)
     fun play(book: Book, piece: Int) {
+        coming = null
+        chosen = Tab.Books
+        chosenBook = book.id
         val args = Bundle().apply {
             putString(PlaybackService.EXTRA_BOOK, book.id)
             putInt(PlaybackService.EXTRA_PIECE, piece)
@@ -272,6 +343,7 @@ class Remote {
             if (p.playbackState == Player.STATE_IDLE) p.prepare()
             p.play()
         } else {
+            expect(to)
             openVideo(to.url)
         }
     }
@@ -292,6 +364,7 @@ class Remote {
 
     fun toggle(shown: Shown, openVideo: (String) -> Unit) {
         val p = player ?: return
+        if (!Playback.isVideo(shown.id)) choseMusic()
         when {
             shown.id == now.id && now.playing -> p.pause()
             shown.id == now.id -> {
@@ -305,10 +378,15 @@ class Remote {
         }
     }
 
+    private fun choseMusic() {
+        coming = null
+        chosen = Tab.Music
+    }
+
     private fun showTip() {
         if (Store.data.tipShown) return
         Store.edit { it.copy(tipShown = true) }
-        val what = if (tab == Tab.Video) "picture" else "song name"
+        val what = if (videoIsIn) "picture" else "cover"
         say("Tip: double-tap left or right of the $what to skip 10 seconds.")
     }
 
@@ -370,12 +448,20 @@ class Remote {
     /** Plays a song, with the list it was chosen from as the queue. */
     fun play(songs: List<Song>, song: Song) {
         val p = player ?: return
+        choseMusic()
         start(songs.map { it.id }, songs.indexOf(song), C.TIME_UNSET)
         p.play()
         showTip()
         val resume = Store.data.notes(song.id).position
         if (resume > 0) say("Carrying on from ${clock(resume)}.")
         refresh()
+    }
+
+    /** All of [songs], one after the other. */
+    fun playAll(songs: List<Song>) {
+        val first = songs.firstOrNull() ?: return
+        Store.edit { it.copy(queue = it.queue.copy(shuffle = false)) }
+        play(songs, first)
     }
 
     fun next() = move { it.seekToNext() }
@@ -487,6 +573,17 @@ class Remote {
         Playback.loop.value = Loop(shown.id, a, b)
         seek(shown, a)
         say("Repeating $name${if (name.isEmpty()) "" else ", "}${clock(a)} to ${clock(b)}.")
+    }
+
+    fun playPart(song: Song, part: Part) {
+        val p = player ?: return
+        choseMusic()
+        if (now.id != song.id) {
+            start(Library.songs.map { it.id }, Library.songs.indexOf(song), part.a)
+            p.play()
+            refresh()
+        }
+        music?.let { playPart(it, part) }
     }
 
     fun playPart(shown: Shown, part: Part) {

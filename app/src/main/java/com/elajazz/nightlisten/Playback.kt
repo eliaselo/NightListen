@@ -20,7 +20,7 @@ object Playback {
     val loop = MutableStateFlow<Loop?>(null)
     val sleep = MutableStateFlow<Sleep>(Sleep.Off)
 
-    /** False when the phone is locked or Music is open. Then only the sound is loaded. */
+    /** False when the phone is locked or the picture is not on the screen. Then only the sound is loaded. */
     val videoVisible = MutableStateFlow(false)
 
     /** Decibels for each band of [EqualizerProcessor]. */
@@ -46,6 +46,9 @@ object Playback {
     fun isSong(id: String?) = id != null && !isVideo(id) && !isBook(id)
     fun pieceId(book: String, piece: Int) = "$BOOK$book#$piece"
     fun bookOf(id: String?) = id?.takeIf(::isBook)?.removePrefix(BOOK)?.substringBefore('#')
+
+    /** A whole book, wherever it is open. */
+    fun bookKey(book: String) = BOOK + book
     fun pieceOf(id: String?) = id?.takeIf(::isBook)?.substringAfter('#')?.toIntOrNull() ?: 0
 
     /** Volume while the sleep timer runs out. */

@@ -9,17 +9,21 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
@@ -34,11 +38,11 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalFocusManager
@@ -50,12 +54,12 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.media3.common.Player
 import androidx.media3.common.VideoSize
-import kotlinx.coroutines.launch
 
 /** The link being opened, and what went wrong with it. */
 data class LinkState(val text: String = "", val loading: Boolean = false, val problem: String? = null)
@@ -67,108 +71,147 @@ fun VideoPage(
     search: VideoSearch,
     lists: VideoLists,
     link: LinkState,
-    onOpen: (String) -> Unit,
-    open: (Sheet) -> Unit,
-    controls: Modifier
+    ways: Ways
 ) = Column(Modifier.fillMaxSize()) {
-    val scope = rememberCoroutineScope()
-    val watch = { url: String ->
-        search.open = false
-        lists.close()
-        onOpen(url)
-        scope.launch { list.scrollToItem(0) }
-        Unit
-    }
     val show = { list: VideoList -> lists.show(list) { remote.extendQueue(list.url, it) } }
+    val queueUp = { hit: Hit -> remote.queueUp(hit) { ways.watch(hit) } }
     lists.shown?.let { list ->
         BackHandler { lists.close() }
         ListPage(list, lists, remote.clip?.url, { show(list) }) { videos, from ->
-            remote.playList(list, videos, from, watch)
+            remote.playList(list, videos, from) { ways.watch(from) }
         }
         return@Column
     }
-    SearchBox(search, watch)
+    if (!search.open) PageTop("Video")
+    SearchBox(search, ways)
     val message = link.problem ?: "Finding the video…".takeIf { link.loading }
     if (message != null) {
         Note(
             message,
-            Modifier.padding(2.dp, 8.dp).semantics { liveRegion = LiveRegionMode.Polite },
+            Modifier.edges().padding(bottom = 10.dp).semantics { liveRegion = LiveRegionMode.Polite },
             if (link.problem != null) Night.Error else Night.Muted
         )
     }
     if (search.open) {
-        SearchPage(search, remote.clip?.url, watch, { remote.queueUp(it, watch) }) {
+        SearchPage(search, remote.clip?.url, ways, queueUp) {
             show(VideoList(it.url, it.title, it.author, it.videos ?: 0, it.picture))
         }
         return@Column
     }
-    val videos = Store.data.videos
-    val more = search.hits.filter { it.videos == null && it.url != remote.clip?.url }.take(4)
-    LazyColumn(Modifier.fillMaxSize(), list, PaddingValues(top = 10.dp, bottom = 20.dp)) {
-        item {
-            val clip = remote.clip
-            val shown = remote.video
-            Column {
-                if (clip == null || shown == null) {
-                    Picture(null, Modifier.padding(bottom = 14.dp))
+    val saved = Store.data
+    LazyColumn(Modifier.fillMaxSize(), list, PaddingValues(bottom = 28.dp)) {
+        if (saved.searches.isNotEmpty()) {
+            item {
+                Shelf(8.dp) { items(saved.searches) { words -> Chip(words, false) { search.search(words) } } }
+                Spacer(Modifier.height(20.dp))
+            }
+        }
+        val clip = remote.clip
+        if (clip == null) {
+            item {
+                FrontCard(Modifier.edges()) {
                     Text("Watch or just listen", style = MaterialTheme.typography.headlineMedium)
                     Note(
                         "Search for a video above, or press Share in YouTube and choose NightListen. " +
-                            "The sound carries on when you lock the phone."
+                            "The sound carries on when you lock the phone.",
+                        Modifier.padding(top = 6.dp)
                     )
-                } else {
-                    VideoCard(clip, shown, link.loading, remote, onOpen, open, controls)
                 }
             }
+        } else {
+            item { LastVideo(clip, remote, ways) }
         }
-        if (more.isNotEmpty()) {
-            item { Heading("More from your search") }
-            items(more) { QueueableRow(it, false, { remote.queueUp(it, watch) }) { watch(it.url) } }
-        }
-        val saved = Store.data.lists
-        if (saved.isNotEmpty()) item { Heading("My playlists") }
-        items(saved) { list ->
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                val hit = Hit(
-                    list.url, list.name, list.author, 0,
-                    VideoSearch.countText(list.count), list.count, list.picture
-                )
-                HitRow(hit, list.url == Store.data.videoQueue.source, Modifier.weight(1f), 104.dp) { show(list) }
-                IconTap(R.drawable.ic_close, "Remove ${list.name}", size = 18.dp) {
-                    val before = Store.data.lists
-                    Store.edit { it.copy(lists = it.lists - list) }
-                    remote.say("Removed ${list.name}.") { Store.edit { it.copy(lists = before) } }
-                }
+        if (saved.lists.isNotEmpty()) {
+            item {
+                Heading("YouTube playlists")
+                Shelf { items(saved.lists, key = { it.url }) { ListCard(it, remote) { show(it) } } }
             }
         }
-        if (videos.isNotEmpty()) item { Heading("My videos") }
-        items(videos) { video ->
-            val current = video.url == remote.clip?.url
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                val stopped =
-                    if (video.position > 0 && !current) "Stopped at ${clock(video.position)}" else ""
-                val hit = Hit(video.url, video.title, video.author, video.duration, stopped)
-                HitRow(hit, current, Modifier.weight(1f), 104.dp) { watch(video.url) }
-                IconTap(R.drawable.ic_close, "Remove ${video.title}", size = 18.dp) {
-                    val before = Store.data.videos
-                    Store.edit { saved -> saved.copy(videos = saved.videos.filter { it.url != video.url }) }
-                    remote.say("Removed ${video.title}.") { Store.edit { it.copy(videos = before) } }
-                }
-            }
+        val loved = saved.videos.filter { saved.notes(it.url).favourite }
+        if (loved.isNotEmpty()) item { Heading("Favourites") }
+        items(loved) { VideoRow(it, remote, ways, removable = false) }
+        val others = saved.videos.filter { it.url != clip?.url }
+        if (others.isNotEmpty()) item { Heading("Watched lately") }
+        items(others) { VideoRow(it, remote, ways, removable = true) }
+    }
+}
+
+/** The video to carry on with, as wide as the screen. */
+@Composable
+private fun LastVideo(video: Video, remote: Remote, ways: Ways) = Column(
+    Modifier.clickable(role = Role.Button, onClickLabel = "Open ${video.title}") { ways.start(video) }
+) {
+    val shown = remote.video ?: return@Column
+    Picture(videoArt(video.url, 372.dp), Modifier.fillMaxWidth().aspectRatio(16 / 9f))
+    ProgressLine { if (shown.duration > 0) remote.position(shown) / shown.duration.toFloat() else 0f }
+    Row(
+        Modifier.edges().padding(top = 14.dp),
+        Arrangement.spacedBy(12.dp),
+        Alignment.CenterVertically
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(
+                video.title,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                style = MaterialTheme.typography.titleLarge.copy(fontSize = 21.sp, lineHeight = 24.sp)
+            )
+            val left = if (shown.duration > 0) minutesLeft(shown.duration - remote.position(shown)) else null
+            Note(listOfNotNull(video.author, left).joinToString(), Modifier.padding(top = 3.dp), lines = 1)
         }
+        PlayButton(shown.playing, 52.dp, title = video.title) { remote.toggle(shown, ways.find) }
     }
 }
 
 @Composable
-fun Heading(text: String) = Text(
-    text,
-    Modifier.padding(2.dp, 18.dp, 2.dp, 6.dp).semantics { heading() },
-    style = MaterialTheme.typography.headlineMedium
-)
+private fun ListCard(list: VideoList, remote: Remote, onOpen: () -> Unit) =
+    Column(Modifier.width(262.dp).clickable(role = Role.Button, onClick = onOpen)) {
+        // More pictures lie behind the first.
+        val top = RoundedCornerShape(topStart = 12.dp, topEnd = 12.dp)
+        Box(Modifier.fillMaxWidth().padding(horizontal = 18.dp).height(5.dp).background(Color(0xFF33405A), top))
+        Box(Modifier.fillMaxWidth().padding(horizontal = 9.dp).height(4.dp).background(Color(0xFF4B5B7C), top))
+        Picture(
+            videoArt(list.picture.ifEmpty { list.url }, 262.dp),
+            Modifier.fillMaxWidth().aspectRatio(16 / 9f).clip(PictureShape)
+        )
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f).padding(top = 6.dp)) {
+                Name(list.name)
+                val playing = list.url == Store.data.videoQueue.source
+                Note("${list.count} videos" + if (playing) ", playing in order" else "", lines = 1)
+            }
+            IconTap(R.drawable.ic_close, "Remove ${list.name}", tint = Night.Muted, size = 16.dp) {
+                val before = Store.data.lists
+                Store.edit { it.copy(lists = it.lists - list) }
+                remote.say("Removed ${list.name}.") { Store.edit { it.copy(lists = before) } }
+            }
+        }
+    }
+
+@Composable
+private fun VideoRow(video: Video, remote: Remote, ways: Ways, removable: Boolean) =
+    Row(Modifier.padding(start = EDGE, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        val current = video.url == remote.clip?.url
+        val stopped = if (video.position > 0 && !current) "Stopped at ${clock(video.position)}" else ""
+        val hit = Hit(video.url, video.title, video.author, video.duration, stopped)
+        HitRow(hit, current, Modifier.weight(1f)) { ways.start(video) }
+        if (!removable) return@Row
+        IconTap(R.drawable.ic_close, "Remove ${video.title}", tint = Night.Muted, size = 18.dp) {
+            val before = Store.data.videos
+            Store.edit { saved -> saved.copy(videos = saved.videos.filter { it.url != video.url }) }
+            remote.say("Removed ${video.title}.") { Store.edit { it.copy(videos = before) } }
+        }
+    }
+
+/** Opens the link in the search box. */
+private fun follow(search: VideoSearch, ways: Ways) {
+    search.open = false
+    ways.link(search.text)
+}
 
 /** Searches YouTube, or takes a pasted link. */
 @Composable
-private fun SearchBox(search: VideoSearch, watch: (String) -> Unit) {
+private fun SearchBox(search: VideoSearch, ways: Ways) {
     val focus = LocalFocusManager.current
     val close = {
         focus.clearFocus()
@@ -177,10 +220,10 @@ private fun SearchBox(search: VideoSearch, watch: (String) -> Unit) {
     BackHandler(search.open, close)
     Field(
         search.text, search::type, "Search YouTube or paste a link",
-        Modifier.padding(top = 10.dp).fillMaxWidth().onFocusChanged { if (it.isFocused) search.open = true },
+        Modifier.edges().padding(top = if (search.open) 14.dp else 0.dp, bottom = 14.dp).fillMaxWidth().onFocusChanged { if (it.isFocused) search.open = true },
         leading = {
             if (search.open) IconTap(R.drawable.ic_arrow_back, "Close search", tint = Night.Gold, onClick = close)
-            else Icon(painterResource(R.drawable.ic_search), null, Modifier.size(20.dp), Night.Gold)
+            else Icon(painterResource(R.drawable.ic_search), null, Modifier.size(20.dp), Night.Muted)
         },
         trailing = if (search.text.isEmpty()) null else {
             { IconTap(R.drawable.ic_close, "Clear search", size = 18.dp) { search.clear() } }
@@ -188,7 +231,7 @@ private fun SearchBox(search: VideoSearch, watch: (String) -> Unit) {
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search)
     ) {
         focus.clearFocus()
-        if (isLink(search.text)) watch(search.text) else search.search(search.text)
+        if (isLink(search.text)) follow(search, ways) else search.search(search.text)
     }
 }
 
@@ -196,7 +239,7 @@ private fun SearchBox(search: VideoSearch, watch: (String) -> Unit) {
 private fun SearchPage(
     search: VideoSearch,
     current: String?,
-    watch: (String) -> Unit,
+    ways: Ways,
     queueUp: (Hit) -> Unit,
     showList: (Hit) -> Unit
 ) {
@@ -206,14 +249,14 @@ private fun SearchPage(
         search.search(words)
     }
     if (search.showsResults) {
-        Results(search, current, watch, queueUp, showList)
+        Results(search, current, ways, queueUp, showList)
         return
     }
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(vertical = 6.dp)) {
+    LazyColumn(Modifier.edges().fillMaxSize(), contentPadding = PaddingValues(bottom = 6.dp)) {
         when {
             isLink(search.text) -> item {
-                val about = if (YouTubeLink.find(search.text) == null) "Open this playlist" else "Watch this link"
-                Idea(about, R.drawable.ic_play, Night.Gold, { focus.clearFocus(); watch(search.text) })
+                val about = if (YouTubeLink.find(search.text) == null) "Open this playlist" else "Play this link"
+                Idea(about, R.drawable.ic_play, Night.Gold, { focus.clearFocus(); follow(search, ways) })
             }
             search.text.isBlank() -> items(Store.data.searches) { words ->
                 Idea(words, R.drawable.ic_clock, Night.Muted, { find(words) }) {
@@ -251,7 +294,7 @@ private fun Idea(text: String, icon: Int, tint: Color, onClick: () -> Unit, onFo
 private fun Results(
     search: VideoSearch,
     current: String?,
-    watch: (String) -> Unit,
+    ways: Ways,
     queueUp: (Hit) -> Unit,
     showList: (Hit) -> Unit
 ) {
@@ -261,7 +304,7 @@ private fun Results(
         snapshotFlow { (list.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0) >= search.hits.size - 4 }
             .collect { near -> if (near && search.hits.isNotEmpty()) search.more() }
     }
-    LazyColumn(Modifier.fillMaxSize(), list, PaddingValues(vertical = 6.dp)) {
+    LazyColumn(Modifier.edges().fillMaxSize(), list, PaddingValues(bottom = 6.dp)) {
         item {
             Row(Modifier.padding(bottom = 4.dp), Arrangement.spacedBy(8.dp)) {
                 Chip("Videos", !search.lists) { search.look(forLists = false) }
@@ -270,7 +313,7 @@ private fun Results(
         }
         items(search.hits, key = { it.url }) {
             if (it.videos != null) HitRow(it, false) { showList(it) }
-            else QueueableRow(it, it.url == current, { queueUp(it) }) { watch(it.url) }
+            else QueueableRow(it, it.url == current, { queueUp(it) }) { ways.watch(it) }
         }
         item {
             val problem = search.problem
@@ -298,7 +341,7 @@ private fun ListPage(
     current: String?,
     onAgain: () -> Unit,
     play: (List<Hit>, Hit) -> Unit
-) = LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(top = 6.dp, bottom = 20.dp)) {
+) = LazyColumn(Modifier.edges().fillMaxSize(), contentPadding = PaddingValues(top = 14.dp, bottom = 20.dp)) {
     val hits = lists.hits
     item {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -316,8 +359,8 @@ private fun ListPage(
         }
         if (hits.isNotEmpty()) {
             Row(Modifier.padding(vertical = 10.dp), Arrangement.spacedBy(8.dp)) {
-                QuietButton("Play all", R.drawable.ic_play, Modifier.weight(1f)) { play(hits, hits.first()) }
-                QuietButton("Shuffle", R.drawable.ic_shuffle, Modifier.weight(1f)) {
+                BigButton("Play all", R.drawable.ic_play, true, Modifier.weight(1f)) { play(hits, hits.first()) }
+                BigButton("Shuffle", R.drawable.ic_shuffle, false, Modifier.weight(1f)) {
                     hits.shuffled().let { play(it, it.first()) }
                 }
             }
@@ -340,130 +383,38 @@ private fun ListPage(
 
 /** A video with a button that puts it at the end of the queue. */
 @Composable
-private fun QueueableRow(hit: Hit, current: Boolean, onQueue: () -> Unit, onClick: () -> Unit) =
+fun QueueableRow(hit: Hit, current: Boolean, onQueue: () -> Unit, onClick: () -> Unit) =
     Row(verticalAlignment = Alignment.CenterVertically) {
-        HitRow(hit, current, Modifier.weight(1f), 124.dp, onClick)
+        HitRow(hit, current, Modifier.weight(1f), onClick = onClick)
         IconTap(R.drawable.ic_plus, "Add ${hit.title} to the queue", size = 20.dp, onClick = onQueue)
     }
 
 @Composable
-fun HitRow(
-    hit: Hit,
-    current: Boolean,
-    modifier: Modifier = Modifier,
-    width: androidx.compose.ui.unit.Dp = 136.dp,
-    onClick: () -> Unit
-) = Row(
-    modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick).padding(vertical = 9.dp),
-    Arrangement.spacedBy(12.dp)
+fun HitRow(hit: Hit, current: Boolean, modifier: Modifier = Modifier, width: Dp = 128.dp, onClick: () -> Unit) = Row(
+    modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick).padding(vertical = 8.dp),
+    Arrangement.spacedBy(14.dp),
+    Alignment.CenterVertically
 ) {
-    Thumbnail(hit.picture.ifEmpty { hit.url }, hit.duration.takeIf { hit.videos == null }, width)
-    Column(Modifier.weight(1f), Arrangement.spacedBy(3.dp)) {
-        Text(
-            hit.title,
-            color = if (current) Night.Gold else Night.Ivory,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-            style = MaterialTheme.typography.bodyLarge.copy(lineHeight = 19.sp)
-        )
-        Note(hit.author, lines = 1)
+    Picture(
+        videoArt(hit.picture.ifEmpty { hit.url }, width),
+        Modifier.width(width).aspectRatio(16 / 9f).clip(RoundedCornerShape(10.dp))
+    )
+    Column(Modifier.weight(1f)) {
+        Name(hit.title, color = if (current) Night.Gold else Night.Ivory, lines = 2)
+        val length = if (hit.videos != null) null else if (hit.duration > 0) clock(hit.duration) else "Live"
+        Note(listOfNotNull(hit.author.ifBlank { null }, length).joinToString(), lines = 1)
         if (hit.about.isNotEmpty()) Note(hit.about, lines = 1)
     }
 }
 
+/** The moving picture. */
 @Composable
-private fun VideoCard(
-    clip: Video,
-    shown: Shown,
-    loading: Boolean,
-    remote: Remote,
-    onOpen: (String) -> Unit,
-    open: (Sheet) -> Unit,
-    controls: Modifier
-) {
-    var preview by remember { mutableStateOf<Long?>(null) }
-    SwipeZone(shown, remote, Modifier.padding(bottom = 10.dp), onPreview = { preview = it }) {
-        Picture(remote.player.takeIf { remote.now.id == clip.url }, Modifier)
-        if (shown.playing && shown.buffering || loading) {
-            CircularProgressIndicator(Modifier.align(Alignment.Center))
-        }
-    }
-    val length = shown.duration.coerceAtLeast(1)
-    fun at(part: Float) = (part * length).toLong()
-    val position = { preview ?: remote.position(shown) }
-    if (shown.duration > 0) {
-        SoundBars(
-            clip.url, false, shown.playing,
-            place = { (position() / length.toFloat()).coerceIn(0f, 1f) },
-            light = Scene.tint(clip.url).light,
-            label = "Position",
-            placeText = { clock(at(it)) },
-            onPreview = { preview = it?.let(::at) },
-            onSeek = { remote.seek(shown, at(it)) }
-        )
-    }
-    Text(
-        clip.title, Modifier.padding(top = 8.dp),
-        maxLines = 2,
-        overflow = TextOverflow.Ellipsis,
-        style = MaterialTheme.typography.titleLarge.copy(fontSize = 21.sp, lineHeight = 26.sp)
-    )
-    Note(clip.author, lines = 1)
-    if (shown.duration > 0) {
-        SeekBar("Position bar", { remote.position(shown) }, 0..shown.duration, null, preview, onDrag = { preview = it }) {
-            remote.seek(shown, it)
-        }
-        Ends(clock(position()), clock(shown.duration))
-    }
-    if (shown.error) {
-        Note("The video stopped. Press Play to try again.", color = Night.Error)
-    }
-    val queue = Store.data.videoQueue
-    val here = queue.indexOf(clip.url)
-    fun edge(more: Boolean) = if (more) Night.Icon else Night.Divider
-    Row(
-        controls.fillMaxWidth().padding(top = 8.dp, bottom = 14.dp),
-        if (here >= 0) Arrangement.SpaceEvenly else Arrangement.spacedBy(30.dp, Alignment.CenterHorizontally),
-        Alignment.CenterVertically
-    ) {
-        if (here >= 0) {
-            IconTap(R.drawable.ic_previous, "Previous video", tint = edge(here > 0)) { remote.step(-1, onOpen) }
-        }
-        Skip(forward = false) { remote.skip(shown, -Playback.SKIP_MS) }
-        PlayButton(shown.playing, 72.dp) { remote.toggle(shown, onOpen) }
-        Skip(forward = true) { remote.skip(shown, Playback.SKIP_MS) }
-        if (here >= 0) {
-            IconTap(R.drawable.ic_next, "Next video", tint = edge(here < queue.videos.lastIndex)) {
-                remote.step(1, onOpen)
-            }
-        }
-    }
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        SpeedButton(clip.speed, Modifier.weight(1f)) { open(Sheet.VideoSpeed(clip)) }
-        SleepButton(Modifier.weight(1f), open)
-    }
-    if (here >= 0) {
-        Box(Modifier.padding(top = 8.dp)) {
-            Extra("Queue, ${here + 1} of ${queue.videos.size}", R.drawable.ic_queue, false, Modifier.fillMaxWidth()) {
-                open(Sheet.VideoQueue)
-            }
-        }
-    }
-}
-
-/** The moving picture. Without [player] there is only the logo. */
-@Composable
-fun Picture(player: Player?, modifier: Modifier) = Box(
+fun Screen(player: Player, modifier: Modifier) = Box(
     modifier.fillMaxWidth().aspectRatio(16 / 9f).background(
-        if (player == null) Night.Artwork else androidx.compose.ui.graphics.SolidColor(Color.Black),
-        PictureShape
+        Color.Black
     ),
     Alignment.Center
 ) {
-    if (player == null) {
-        Icon(painterResource(R.drawable.ic_elajazz), null, Modifier.size(72.dp), Color.Unspecified)
-        return@Box
-    }
     var shape by remember { mutableFloatStateOf(16 / 9f) }
     DisposableEffect(player) {
         fun use(size: VideoSize) {

@@ -68,7 +68,7 @@ class MainActivity : ComponentActivity() {
         if (savedInstanceState == null) readShared(intent)
         setContent {
             NightListenTheme {
-                LaunchedEffect(remote.tab) { Playback.videoVisible.value = remote.tab == Tab.Video }
+                LaunchedEffect(remote.watching) { Playback.videoVisible.value = remote.watching }
                 NightScreen(
                     remote,
                     mayRead,
@@ -103,7 +103,7 @@ class MainActivity : ComponentActivity() {
         // A voice may have been added while the app was away
         if (Speaker.missing.value) lookForVoice()
         findSongs() // Songs may have been added while the app was away
-        Playback.videoVisible.value = remote.tab == Tab.Video
+        Playback.videoVisible.value = remote.watching
         val token = SessionToken(this, ComponentName(this, PlaybackService::class.java))
         val future = MediaController.Builder(this, token).buildAsync()
         connection = future
@@ -157,11 +157,13 @@ class MainActivity : ComponentActivity() {
         // Other apps may only hand over files that are theirs to give.
         if (file != null && file.scheme == ContentResolver.SCHEME_CONTENT && file.authority?.startsWith(packageName) != true) {
             remote.tab = Tab.Books
+            remote.open = false
             addBook(file)
             return
         }
         val text = intent.getStringExtra(Intent.EXTRA_TEXT) ?: return
         remote.tab = Tab.Video
+        remote.open = YouTubeLink.find(text) != null
         open(text)
     }
 
@@ -214,12 +216,19 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    /** What the app already knows about a video. */
+    private fun known(url: String) = Store.data.videoQueue.videos.find { it.url == url }
+        ?: Store.data.videos.find { it.url == url }?.let { Hit(url, it.title, it.author, it.duration) }
+        ?: Hit(url, "Finding the video…", "", 0)
+
     private fun open(text: String) {
         val url = YouTubeLink.find(text)
         val list = YouTubeLink.findList(text)
         if (url == null && list != null) {
             waitingLink = null
             link = LinkState()
+            remote.tab = Tab.Video
+            remote.open = false
             videoLists.show(VideoList(list, "", "", 0)) { remote.extendQueue(list, it) }
             return
         }
@@ -227,10 +236,12 @@ class MainActivity : ComponentActivity() {
         if (url != null && list != null) follow(url, list)
         if (url == null) {
             waitingLink = null
+            remote.open = false
             link = link.copy(loading = false, problem = "That is not a YouTube video link.")
             return
         }
         link = link.copy(loading = true, problem = null)
+        if (remote.coming?.url != url) remote.expect(known(url))
         val current = remote.player as? MediaController
         if (current == null) {
             waitingLink = url

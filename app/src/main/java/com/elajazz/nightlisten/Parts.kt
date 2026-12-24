@@ -5,6 +5,7 @@ import android.graphics.BitmapFactory
 import android.util.LruCache
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.spring
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -17,6 +18,7 @@ import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
@@ -30,8 +32,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -52,20 +57,25 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
@@ -75,25 +85,67 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
+import androidx.compose.ui.unit.sp
 import kotlin.math.abs
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 
-/* The pieces that Music and Video are made of. */
+/* The pieces that all the pages are made of. */
 
-private val CardShape = RoundedCornerShape(22.dp)
-val PictureShape = RoundedCornerShape(20.dp)
+val PictureShape = RoundedCornerShape(14.dp)
+
+/** The empty edge left and right of a page. Rows that scroll sideways run over it. */
+val EDGE = 20.dp
+fun Modifier.edges() = padding(horizontal = EDGE)
 
 @Composable
-fun FrontCard(content: @Composable ColumnScope.() -> Unit) = Column(
-    Modifier
-        .fillMaxWidth()
-        .background(Night.Card, CardShape)
-        .border(1.dp, Night.CardEdge, CardShape)
-        .padding(14.dp),
+fun FrontCard(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) = Column(
+    modifier.fillMaxWidth().background(Night.Card, RoundedCornerShape(18.dp)).padding(18.dp),
     content = content
 )
+
+/** The large name of a page, with [actions] on its right. */
+@Composable
+fun PageTop(title: String, actions: @Composable () -> Unit = {}) = Row(
+    Modifier.edges().fillMaxWidth().padding(top = 18.dp, bottom = 16.dp),
+    Arrangement.spacedBy(10.dp),
+    Alignment.CenterVertically
+) {
+    val style = MaterialTheme.typography.headlineLarge
+    Text(
+        title, Modifier.weight(1f).semantics { heading() },
+        maxLines = 1,
+        autoSize = TextAutoSize.StepBased(16.sp, style.fontSize, 1.sp),
+        style = style
+    )
+    actions()
+    Icon(painterResource(R.drawable.ic_elajazz), null, Modifier.size(36.dp, 39.dp), Color.Unspecified)
+}
+
+@Composable
+fun Heading(text: String, top: Dp = 32.dp) = Text(
+    text,
+    Modifier.edges().padding(top = top, bottom = 14.dp).semantics { heading() },
+    style = MaterialTheme.typography.headlineMedium
+)
+
+/** A row that scrolls sideways, from one edge of the screen to the other. */
+@Composable
+fun Shelf(gap: Dp = 14.dp, content: LazyListScope.() -> Unit) =
+    LazyRow(contentPadding = PaddingValues(horizontal = EDGE), horizontalArrangement = Arrangement.spacedBy(gap), content = content)
+
+/** How far something has been played. */
+@Composable
+fun ProgressLine(modifier: Modifier = Modifier, from: () -> Float = { 0f }, to: () -> Float) =
+    Canvas(modifier.fillMaxWidth().height(4.dp)) {
+        val round = CornerRadius(size.height / 2)
+        drawRoundRect(Color.White.copy(alpha = 0.24f), cornerRadius = round)
+        val start = from().coerceIn(0f, 1f) * size.width
+        val width = (to().coerceIn(0f, 1f) * size.width - start).coerceAtLeast(0f)
+        if (width > 0) drawRoundRect(Night.Gold, Offset(start, 0f), Size(width, size.height), round)
+    }
 
 /** Small grey text. */
 @Composable
@@ -102,14 +154,6 @@ fun Note(text: String, modifier: Modifier = Modifier, color: Color = Night.Muted
     color = color,
     maxLines = lines,
     overflow = TextOverflow.Ellipsis,
-    style = MaterialTheme.typography.labelSmall
-)
-
-@Composable
-fun Time(modifier: Modifier = Modifier, milliseconds: () -> Long) = Text(
-    clock(milliseconds()), modifier,
-    color = Night.Muted,
-    fontFamily = FontFamily.Monospace,
     style = MaterialTheme.typography.labelSmall
 )
 
@@ -133,22 +177,19 @@ fun IconTap(
 }
 
 @Composable
-fun Heart(on: Boolean, title: String, onClick: () -> Unit) = IconTap(
-    if (on) R.drawable.ic_heart_full else R.drawable.ic_heart,
-    "Favourite $title",
-    Modifier.semantics { selected = on },
-    if (on) Night.Gold else Night.Icon,
-    onClick = onClick
-)
-
-@Composable
-fun PlayButton(playing: Boolean, size: Dp = 58.dp, modifier: Modifier = Modifier, onClick: () -> Unit) = Box(
+fun PlayButton(
+    playing: Boolean,
+    size: Dp,
+    modifier: Modifier = Modifier,
+    title: String = "",
+    onClick: () -> Unit
+) = Box(
     modifier
         .size(size)
         .clip(CircleShape)
         .background(Night.Gold)
         .clickable(role = Role.Button, onClick = onClick)
-        .semantics { contentDescription = if (playing) "Pause" else "Play" },
+        .semantics { contentDescription = "${if (playing) "Pause" else "Play"} $title".trim() },
     Alignment.Center
 ) {
     Icon(
@@ -158,9 +199,9 @@ fun PlayButton(playing: Boolean, size: Dp = 58.dp, modifier: Modifier = Modifier
 }
 
 @Composable
-fun Skip(forward: Boolean, onClick: () -> Unit) = Column(
+fun Skip(forward: Boolean, small: Boolean = false, onClick: () -> Unit) = Column(
     Modifier
-        .size(52.dp)
+        .size(if (small) 46.dp else 52.dp, 52.dp)
         .clip(RoundedCornerShape(10.dp))
         .clickable(role = Role.Button, onClick = onClick)
         .semantics { contentDescription = if (forward) "Forward 10 seconds" else "Back 10 seconds" },
@@ -169,15 +210,40 @@ fun Skip(forward: Boolean, onClick: () -> Unit) = Column(
 ) {
     Icon(
         painterResource(if (forward) R.drawable.ic_forward else R.drawable.ic_back),
-        null, Modifier.size(22.dp), Night.Icon
+        null, Modifier.size(if (small) 20.dp else 24.dp), Night.Ivory
     )
-    Text("10 s", color = Night.Icon, style = MaterialTheme.typography.labelSmall)
+    Text("10 s", color = Night.Ivory, maxLines = 1, style = MaterialTheme.typography.labelSmall.copy(lineHeight = 15.sp))
+}
+
+/** A round-ended button. The gold one is the main thing to do. */
+@Composable
+fun Pill(
+    text: String,
+    icon: Int? = null,
+    modifier: Modifier = Modifier,
+    gold: Boolean = false,
+    onClick: () -> Unit
+) {
+    val color = if (gold) Night.OnGold else Night.Ivory
+    Row(
+        modifier
+            .heightIn(min = 48.dp)
+            .clip(RoundedCornerShape(24.dp))
+            .background(if (gold) Night.Gold else Night.Card)
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(horizontal = 16.dp),
+        Arrangement.spacedBy(7.dp, Alignment.CenterHorizontally),
+        Alignment.CenterVertically
+    ) {
+        if (icon != null) Icon(painterResource(icon), null, Modifier.size(20.dp), color)
+        Text(text, color = color, maxLines = 1, style = MaterialTheme.typography.labelLarge)
+    }
 }
 
 /** A quiet gold button. */
 @Composable
 fun QuietButton(text: String, icon: Int? = null, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    val shape = RoundedCornerShape(10.dp)
+    val shape = RoundedCornerShape(14.dp)
     Row(
         modifier
             .heightIn(min = 48.dp)
@@ -195,62 +261,56 @@ fun QuietButton(text: String, icon: Int? = null, modifier: Modifier = Modifier, 
 }
 
 @Composable
-fun Chip(text: String, on: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    val shape = RoundedCornerShape(22.dp)
-    Box(
-        modifier
-            .heightIn(min = 48.dp)
-            .clip(shape)
-            .background(if (on) Night.Gold else Night.Chip)
-            .border(1.dp, if (on) Night.Gold else Night.Line, shape)
-            .clickable(role = Role.Button, onClick = onClick)
-            .semantics { selected = on }
-            .padding(horizontal = 14.dp),
-        Alignment.Center
-    ) {
-        Text(
-            text,
-            color = if (on) Night.OnGold else Night.Icon,
-            fontWeight = FontWeight.SemiBold,
-            maxLines = 1,
-            style = MaterialTheme.typography.bodyMedium
-        )
-    }
+fun Chip(text: String, on: Boolean, modifier: Modifier = Modifier, fill: Color = Night.Card, onClick: () -> Unit) = Box(
+    modifier
+        .heightIn(min = 48.dp)
+        .clip(RoundedCornerShape(24.dp))
+        .background(if (on) Night.Ivory else fill)
+        .clickable(role = Role.Button, onClick = onClick)
+        .semantics { selected = on }
+        .padding(horizontal = 15.dp),
+    Alignment.Center
+) {
+    Text(
+        text,
+        color = if (on) Night.Ink else Night.Ivory,
+        fontWeight = FontWeight.SemiBold,
+        maxLines = 1,
+        style = MaterialTheme.typography.bodyMedium.copy(fontSize = 15.sp)
+    )
 }
 
-/** A bordered box button: Set A, Equalizer and so on. */
+/** Set A, Set B and so on. */
 @Composable
 fun BoxButton(
     text: String,
     modifier: Modifier = Modifier,
     icon: Int? = null,
-    color: Color = Night.Icon,
-    edge: Color = Night.Line,
-    fill: Color = Night.Input,
+    color: Color = Night.Ivory,
+    fill: Color = Night.Glass,
     label: String? = null,
     onClick: () -> Unit
 ) {
-    val shape = RoundedCornerShape(10.dp)
+    val shape = RoundedCornerShape(14.dp)
     Row(
         modifier
             .heightIn(min = 48.dp)
             .clip(shape)
             .background(fill)
-            .border(1.dp, edge, shape)
             .clickable(role = Role.Button, onClick = onClick)
             .then(if (label == null) Modifier else Modifier.semantics { contentDescription = label })
-            .padding(horizontal = 8.dp),
+            .padding(horizontal = 4.dp),
         Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
         Alignment.CenterVertically
     ) {
-        if (icon != null) Icon(painterResource(icon), null, Modifier.size(18.dp), color)
-        Text(
+        if (icon != null) Icon(painterResource(icon), null, Modifier.size(20.dp), color)
+        if (text.isNotEmpty()) Text(
             text,
             color = color,
-            fontWeight = FontWeight.SemiBold,
+            fontWeight = FontWeight.Bold,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
-            style = MaterialTheme.typography.bodyMedium
+            style = MaterialTheme.typography.labelLarge
         )
     }
 }
@@ -320,12 +380,13 @@ fun Field(
     leadingIcon = leading,
     trailingIcon = trailing,
     singleLine = true,
-    shape = RoundedCornerShape(10.dp),
+    shape = RoundedCornerShape(16.dp),
     keyboardOptions = keyboardOptions,
     keyboardActions = androidx.compose.foundation.text.KeyboardActions { onDone() },
     colors = OutlinedTextFieldDefaults.colors(
         focusedContainerColor = Night.Input,
-        unfocusedContainerColor = Night.Input
+        unfocusedContainerColor = Night.Input,
+        unfocusedBorderColor = Color.Transparent
     )
 )
 
@@ -342,6 +403,8 @@ fun SeekBar(
     loop: Loop? = null,
     preview: Long? = null,
     text: (Long) -> String = ::clock,
+    /** The colour of the part between A and B. */
+    band: Color = Night.Ivory,
     /** The place under the finger, so that the rest of the screen can follow. */
     onDrag: (Long?) -> Unit = {},
     onSeek: (Long) -> Unit
@@ -363,7 +426,13 @@ fun SeekBar(
                 dragged = null
                 onDrag(null)
             },
-            modifier = Modifier.height(48.dp).semantics {
+            // The line reaches both edges, and only the handle goes past them.
+            modifier = Modifier.layout { bar, limits ->
+                val past = 9.dp.roundToPx()
+                val wide = limits.maxWidth + past * 2
+                val placed = bar.measure(limits.copy(minWidth = wide, maxWidth = wide))
+                layout(limits.maxWidth, placed.height) { placed.place(-past, 0) }
+            }.height(48.dp).semantics {
                 contentDescription = label
                 stateDescription = text(shown.toLong())
             },
@@ -379,20 +448,20 @@ fun SeekBar(
             track = {
                 BoxWithConstraints(Modifier.fillMaxWidth().height(22.dp), Alignment.CenterStart) {
                     val width = maxWidth
-                    Box(Modifier.fillMaxWidth().height(4.dp).background(Night.Divider, CircleShape))
+                    Box(Modifier.fillMaxWidth().height(6.dp).background(Night.Divider, CircleShape))
                     if (loop?.b != null) {
                         Box(
                             Modifier
                                 .offset(x = width * part(loop.a))
                                 .width(width * (part(loop.b) - part(loop.a)))
-                                .height(14.dp)
-                                .background(Night.Blue.copy(alpha = 0.33f), RoundedCornerShape(4.dp))
+                                .height(16.dp)
+                                .background(band.copy(alpha = 0.6f), RoundedCornerShape(4.dp))
                         )
                     }
                     Box(
                         Modifier
                             .fillMaxWidth(part(shown.toLong()))
-                            .height(4.dp)
+                            .height(6.dp)
                             .background(Night.Gold, CircleShape)
                     )
                     for (mark in listOfNotNull(loop?.a, loop?.b)) {
@@ -401,14 +470,14 @@ fun SeekBar(
                                 .offset(x = width * part(mark) - 1.dp)
                                 .width(2.dp)
                                 .fillMaxHeight()
-                                .background(Night.Blue)
+                                .background(Color.White)
                         )
                     }
                 }
             }
         )
         if (dragged != null) {
-            val middle = 9.dp + (maxWidth - 18.dp) * part(shown.toLong())
+            val middle = maxWidth * part(shown.toLong())
             Text(
                 text(shown.toLong()),
                 Modifier
@@ -490,7 +559,7 @@ fun SwipeZone(
             awaitEachGesture {
                 val down = awaitFirstDown()
                 val start = current.place()
-                var moved = androidx.compose.ui.geometry.Offset.Zero
+                var moved = Offset.Zero
                 var target: Long? = null
                 while (true) {
                     val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id }
@@ -560,89 +629,98 @@ fun SwipeZone(
     }
 }
 
-private val web = LruCache<String, ImageBitmap>(60)
+/** A picture and the colours that go with it. A [drawn] one is not the thing's own picture. */
+class Art(val picture: ImageBitmap, val tint: Tint, val drawn: Boolean)
 
-/** The small picture of a video, with its length in the corner. */
-@Composable
-fun Thumbnail(url: String, duration: Long?, width: Dp) {
-    val picture by produceState(web[url], url) {
-        value = web[url] ?: withContext(Dispatchers.IO) { Thumbnails.load(url) }?.asImageBitmap()
-        value?.let { web.put(url, it) }
-    }
-    Box(
-        Modifier.width(width).aspectRatio(16 / 9f).clip(RoundedCornerShape(10.dp)).background(Night.Tile),
-        Alignment.BottomEnd
-    ) {
-        picture?.let { Image(it, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) }
-        if (duration != null) {
-            Text(
-                if (duration > 0) clock(duration) else "Live",
-                Modifier
-                    .padding(5.dp)
-                    .background(Night.Canvas.copy(alpha = 0.85f), RoundedCornerShape(5.dp))
-                    .padding(horizontal = 5.dp),
-                color = Color.White,
-                fontWeight = FontWeight.SemiBold,
-                style = MaterialTheme.typography.labelSmall
-            )
-        }
-    }
-}
-
-/** A picture and the colours that go with it. */
-class Art(val picture: ImageBitmap, val tint: Tint)
-
-private val arts = object : LruCache<String, Art>(24_000_000) {
+private val arts = object : LruCache<String, Art>(40_000_000) {
     override fun sizeOf(key: String, value: Art) = value.picture.run { width * height * 4 }
 }
 
-/** The picture found by [load], or a night landscape. Null for the moment it takes. */
+/** Pictures are made in a few sizes only, so that pages can share them. */
+private val WIDTHS = listOf(64.dp, 168.dp, 372.dp)
+
+/** The picture found by [load], or a drawn cover. Null for the moment it takes. */
 @Composable
-private fun art(id: String, width: Dp, tall: Boolean, load: (Int) -> Bitmap?): Art? {
-    val pixels = with(LocalDensity.current) { width.roundToPx() }
-    val key = "$pixels $id"
+private fun art(id: String, width: Dp, shape: CoverShape, load: (Int) -> Bitmap?): Art? {
+    val wide = WIDTHS.firstOrNull { it >= width } ?: WIDTHS.last()
+    val pixels = with(LocalDensity.current) { wide.roundToPx() }
+    val key = "$pixels $shape $id"
     val art by produceState(arts[key], key) {
         value = arts[key] ?: withContext(Dispatchers.IO) {
             val found = load(pixels)
-            if (found != null) Art(found.asImageBitmap(), Scene.tint(found) ?: Scene.tint(id))
-            else Art(Scene.draw(id, pixels, tall).asImageBitmap(), Scene.tint(id))
-        }.also { arts.put(key, it) }
+            if (found != null) Art(found.asImageBitmap(), Covers.tint(found) ?: Covers.tint(id), false)
+            else Art(Covers.draw(id, pixels, shape).asImageBitmap(), Covers.tint(id), true)
+        }.also {
+            // The picture of a video may still come when there is internet again.
+            if (!it.drawn || !Playback.isVideo(id)) arts.put(key, it)
+        }
     }
     return art
 }
 
 @Composable
-fun songArt(song: Song, width: Dp): Art? {
+fun videoArt(url: String, width: Dp) =
+    art(url, width, CoverShape.Wide) { Thumbnails.load(url, large = it > 640) }
+
+@Composable
+fun artOf(thing: Playable, width: Dp, shape: CoverShape = CoverShape.Square): Art? {
     val context = LocalContext.current.applicationContext
-    return art(song.id, width, false) { Library.cover(context, song, it) }
+    return when (thing) {
+        is Song -> art(thing.id, width, shape) { Library.cover(context, thing, it) }
+        is Video -> videoArt(thing.url, width)
+        is Book -> art(thing.id, width, shape) { BitmapFactory.decodeFile(BookShelf.cover(thing.id).path) }
+    }
+}
+
+fun tintOf(thing: Playable) = Covers.tint(if (thing is Book) thing.id else thing.key)
+
+/** Fills [modifier] with [art]. */
+@Composable
+fun Picture(art: Art?, modifier: Modifier) = Box(modifier.background(Night.Tile)) {
+    if (art != null) Image(art.picture, null, Modifier.matchParentSize(), contentScale = ContentScale.Crop)
 }
 
 @Composable
-fun bookArt(book: Book, width: Dp) = art(book.id, width, true) {
-    BitmapFactory.decodeFile(BookShelf.cover(book.id).path)
-}
+fun Cover(thing: Playable, size: Dp, corner: Dp = 10.dp) =
+    Picture(artOf(thing, size), Modifier.size(size).clip(RoundedCornerShape(corner)))
 
-/** The front of a book. */
+/** The front of a book. A drawn one gets the title and the author on it. */
 @Composable
-fun BookCover(book: Book, width: Dp) = Box(
-    Modifier.width(width).aspectRatio(0.7f).clip(RoundedCornerShape(6.dp)).background(Night.Tile)
-) {
-    bookArt(book, width)?.let { Image(it.picture, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) }
+fun BookFront(book: Book, modifier: Modifier, width: Dp = 168.dp) {
+    val art = artOf(book, width, CoverShape.Tall)
+    Box(modifier.aspectRatio(0.69f).clip(RoundedCornerShape(4.dp, 10.dp, 10.dp, 4.dp))) {
+        Picture(art, Modifier.matchParentSize())
+        Box(Modifier.fillMaxHeight().width(9.dp).background(Color.Black.copy(alpha = 0.24f)))
+        Box(Modifier.padding(start = 9.dp).fillMaxHeight().width(1.dp).background(Color.White.copy(alpha = 0.18f)))
+        if (art?.drawn != true) return@Box
+        val shade = Shadow(Color.Black.copy(alpha = 0.7f), blurRadius = 16f)
+        Column(Modifier.fillMaxSize().padding(18.dp, 14.dp, 12.dp, 12.dp), Arrangement.SpaceBetween) {
+            Text(
+                book.title,
+                color = Color.White,
+                fontWeight = FontWeight.Bold,
+                maxLines = 4,
+                overflow = TextOverflow.Ellipsis,
+                style = MaterialTheme.typography.bodyLarge.copy(
+                    fontSize = 19.sp, lineHeight = 21.sp, letterSpacing = (-0.02).em, shadow = shade
+                )
+            )
+            Text(
+                book.author,
+                color = Color.White,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                style = MaterialTheme.typography.labelSmall.copy(lineHeight = 16.sp, shadow = shade)
+            )
+        }
+    }
 }
 
-/** The picture of a song, round like a record. */
-@Composable
-fun Cover(song: Song, size: Dp, modifier: Modifier = Modifier) = Box(
-    modifier.size(size).clip(CircleShape).background(Night.Tile)
-) {
-    songArt(song, size)?.let { Image(it.picture, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) }
-}
-
-/** The ring of bars around a round cover. */
+/** The ring of bars around a round cover, [size] wide. */
 @Composable
 fun SoundRing(
-    id: String,
-    art: Art?,
+    thing: Playable,
+    size: Dp,
     playing: Boolean,
     place: () -> Float,
     label: String,
@@ -651,14 +729,14 @@ fun SoundRing(
     onSeek: (Float) -> Unit,
     section: ClosedFloatingPointRange<Float>? = null,
     cover: @Composable (Modifier, @Composable BoxScope.() -> Unit) -> Unit
-) = Box(Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 14.dp), Alignment.Center) {
-    val high = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.height.toDp() }
+) {
+    val art = artOf(thing, 280.dp)
     SoundBars(
-        id, true, playing, place, (art?.tint ?: Scene.tint(id)).light, label, placeText, onPreview, onSeek,
-        Modifier.widthIn(max = (high * 0.41f).coerceAtLeast(230.dp)).fillMaxWidth(0.9f), section
+        thing.key, true, playing, place, (art?.tint ?: tintOf(thing)).light, label, placeText, onPreview, onSeek,
+        Modifier.size(size), section
     ) {
         // A new cover swings into its place.
-        val swing = remember(id) { Animatable(0f) }
+        val swing = remember(thing.key) { Animatable(0f) }
         LaunchedEffect(swing) { swing.animateTo(1f, spring(0.6f, 240f)) }
         cover(
             Modifier.fillMaxSize(COVER_PART).graphicsLayer {
@@ -667,39 +745,15 @@ fun SoundRing(
                 rotationZ = -14 * (1 - swing.value)
             }
         ) {
-            Box(Modifier.fillMaxSize().clip(CircleShape).background(Night.Tile)) {
-                art?.let { Image(it.picture, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) }
-            }
+            Picture(art, Modifier.fillMaxSize().clip(CircleShape))
         }
     }
-}
-
-/** The title in the middle, with [end] on its right. */
-@Composable
-fun Titles(title: String, about: String, badge: String = "", end: @Composable () -> Unit = {}) = Row(
-    Modifier.fillMaxWidth(),
-    verticalAlignment = Alignment.CenterVertically
-) {
-    Spacer(Modifier.width(48.dp))
-    Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(
-            title,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-            textAlign = TextAlign.Center,
-            style = MaterialTheme.typography.titleLarge
-        )
-        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            Note(about, Modifier.weight(1f, fill = false), lines = 1)
-            if (badge.isNotEmpty()) Note(badge, color = Night.Gold, lines = 1)
-        }
-    }
-    Box(Modifier.size(48.dp)) { end() }
 }
 
 /** The words under the ends of a [SeekBar]: how far it is, and how long. */
 @Composable
 fun Ends(start: String, end: String) = Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) {
-    Text(start, color = Night.Bright, style = MaterialTheme.typography.labelLarge)
-    Text(end, color = Night.Muted, style = MaterialTheme.typography.labelLarge)
+    val style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum")
+    Text(start, color = Night.Icon, style = style)
+    Text(end, color = Night.Icon, style = style)
 }

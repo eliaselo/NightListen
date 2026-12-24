@@ -24,9 +24,11 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Slider
@@ -42,6 +44,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
@@ -52,6 +56,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.catch
@@ -61,6 +66,8 @@ import kotlinx.coroutines.runInterruptible
 /** The panels that slide up from the bottom. */
 sealed interface Sheet {
     data class PitchChoice(val song: Song) : Sheet
+    /** The part between A and B, close up. */
+    data class RepeatPart(val song: Song) : Sheet
     data class SongSpeed(val song: Song) : Sheet
     data class VideoSpeed(val video: Video) : Sheet
     data class BookSpeed(val book: Book) : Sheet
@@ -93,9 +100,10 @@ fun SheetHost(
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         containerColor = Night.Sheet,
         contentColor = Night.Ivory,
+        shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
         dragHandle = null
     ) {
-        Column(Modifier.imePadding().padding(16.dp, 14.dp, 16.dp, 20.dp)) {
+        Column(Modifier.imePadding().padding(20.dp, 16.dp, 20.dp, 20.dp)) {
             when (sheet) {
                 is Sheet.PitchChoice -> {
                     Title("Pitch", close)
@@ -105,6 +113,18 @@ fun SheetHost(
                     }
                     Note("Each step is one semitone. The speed stays the same.")
                     Note("Kept for this song only.")
+                }
+
+                is Sheet.RepeatPart -> {
+                    Title("Part you repeat", close)
+                    val loop = Playback.loop.collectAsState().value?.takeIf { it.id == sheet.song.id }
+                    val shown = remote.music?.takeIf { it.id == sheet.song.id }
+                    if (loop != null && shown != null) {
+                        CloseUp(loop, shown, Store.data.notes(sheet.song.id), remote)
+                        Note("Saved parts are on Home, and under A-B in Music.", Modifier.padding(top = 12.dp))
+                    } else {
+                        Note("Press Set A and Set B in the player first.")
+                    }
                 }
 
                 is Sheet.SongSpeed -> {
@@ -183,12 +203,11 @@ private fun <T> Choices(all: List<T>, now: T?, text: (T) -> String, onPick: (T) 
     Arrangement.spacedBy(6.dp),
     Arrangement.spacedBy(6.dp)
 ) {
-    all.forEach { choice -> Chip(text(choice), choice == now) { onPick(choice) } }
+    all.forEach { choice -> Chip(text(choice), choice == now, fill = Night.Tile) { onPick(choice) } }
 }
 
 @Composable
 private fun Option(text: String, on: Boolean = false, onClick: () -> Unit) {
-    HorizontalDivider(color = Night.Line)
     Row(
         Modifier
             .fillMaxWidth()
@@ -198,15 +217,17 @@ private fun Option(text: String, on: Boolean = false, onClick: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text(
-            text,
+            text, Modifier.weight(1f),
             color = if (on) Night.Gold else Night.Ivory,
             fontWeight = if (on) FontWeight.Bold else FontWeight.Medium,
-            style = MaterialTheme.typography.bodyLarge
+            style = MaterialTheme.typography.bodyLarge.copy(fontSize = 17.sp)
         )
+        if (on) Icon(painterResource(R.drawable.ic_check), null, Modifier.size(22.dp), Night.Gold)
     }
+    HorizontalDivider(color = Color.White.copy(alpha = 0.08f))
 }
 
-private val PRESETS = mapOf(
+internal val PRESETS = mapOf(
     "Normal" to listOf(0, 0, 0, 0, 0),
     "Voice" to listOf(-4, -1, 2, 5, 1),
     "Worship" to listOf(3, 1, -1, 2, 3),
@@ -267,9 +288,9 @@ private fun SleepSheet(remote: Remote, close: () -> Unit) {
         remote.say(message)
     }
     Option("Off", sleep == Sleep.Off) { choose(Sleep.Off, "Sleep timer is off.") }
-    val pages = remote.book?.takeIf { remote.home == Tab.Books }?.let { BookShelf.ready(it.id) }?.pages
+    val pages = remote.book?.takeIf { remote.sounding == Tab.Books }?.let { BookShelf.ready(it.id) }?.pages
     val end = when (pages) {
-        null -> if (remote.home == Tab.Books) "End of chapter" else "End of song"
+        null -> if (remote.sounding == Tab.Books) "End of chapter" else "End of song"
         true -> "End of page"
         false -> "End of chapter"
     }
@@ -386,8 +407,8 @@ private fun QueueSheet(remote: Remote, close: () -> Unit) {
     val queue = Store.data.queue
     Title("Queue", close)
     Row(Modifier.padding(bottom = 8.dp), Arrangement.spacedBy(6.dp)) {
-        Chip("Shuffle", queue.shuffle) { remote.setShuffle(!queue.shuffle) }
-        Chip("Repeat this song", queue.repeatSong) { remote.setRepeatSong(!queue.repeatSong) }
+        Chip("Shuffle", queue.shuffle, fill = Night.Tile) { remote.setShuffle(!queue.shuffle) }
+        Chip("Repeat this song", queue.repeatSong, fill = Night.Tile) { remote.setRepeatSong(!queue.repeatSong) }
     }
     if (queue.ids.isEmpty()) {
         Note("Tap a song to start a queue.")
@@ -441,6 +462,8 @@ private fun SongMenuSheet(
     Title(song.title, close)
     Option("Play next") { remote.addToQueue(song, next = true); close() }
     Option("Add to the queue") { remote.addToQueue(song, next = false); close() }
+    val loved = Store.data.notes(song.id).favourite
+    Option(if (loved) "Remove from favourites" else "Add to favourites") { toggleFavourite(song.id); close() }
     Option("Add to a playlist") { open(Sheet.AddToPlaylist(song)) }
     if (sheet.playlist != null) {
         Option("Remove from ${sheet.playlist}") {
