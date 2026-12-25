@@ -43,7 +43,7 @@ html{height:100%;background:#080d16;-webkit-text-size-adjust:100%}body{height:10
 .nl input{-webkit-user-select:text;user-select:text}
 main{padding-top:env(safe-area-inset-top)}
 @media(max-width:499px){main{max-width:none}}
-nav{grid-template-columns:repeat(2,1fr);padding-bottom:max(6px,calc(env(safe-area-inset-bottom) - 8px))}
+nav{grid-template-columns:repeat(3,1fr);padding-bottom:max(6px,calc(env(safe-area-inset-bottom) - 8px))}
 .pl{padding-top:env(safe-area-inset-top);padding-bottom:max(12px,env(safe-area-inset-bottom));animation:none}.pl.rise{animation:rise .38s cubic-bezier(.2,.8,.2,1)}
 .sheet{padding-bottom:max(18px,env(safe-area-inset-bottom));z-index:8}.sheet .danger{color:#ffb3b3}
 .sheet>p{color:var(--dim);margin:0 0 12px}.sheet .row1{display:flex;gap:10px;margin-top:6px}.sheet .txt{flex:1;height:52px;border-radius:14px;border:0;background:#0d1420;color:var(--ink);font:inherit;font-size:16px;padding:0 14px;outline:0}.sheet .txt:focus{box-shadow:inset 0 0 0 2px var(--gold)}
@@ -66,3 +66,11 @@ nav{grid-template-columns:repeat(2,1fr);padding-bottom:max(6px,calc(env(safe-are
 /* text boxes sit high, so the iPhone keyboard never covers them */
 .sheet.form{bottom:auto;top:calc(90px + env(safe-area-inset-top));left:12px;right:12px;border-radius:24px;padding-bottom:22px;animation:none}
 .find input::-webkit-search-cancel-button{-webkit-appearance:none}
+/* YouTube: nothing may cover their player, so messages move below it */
+#vid{flex:none;background:#05080e}#yt-box{width:100%;aspect-ratio:16/9;min-height:200px;max-height:44vh}#yt-box iframe,#yt{display:block;width:100%;height:100%;border:0}
+#vbar{padding:10px 20px 12px}.vt{display:flex;align-items:center;gap:8px}.vt .tx{flex:1}.vt .ib{margin-right:-10px;height:46px}.vab{margin-top:6px;gap:6px}.vab .sk{flex:0 0 46px!important;background:none!important;display:grid!important;gap:1px}.vab .spd{flex:0 0 62px}
+.verr{margin:4px 0 12px!important;font-size:16px}.out{display:inline-flex!important;color:var(--ink)!important;text-decoration:none;-webkit-user-select:none}
+.vgo{height:42px;padding:0 14px!important;border-radius:12px;background:var(--gold)!important;color:#1a1408!important;font-weight:700!important}
+main[data-vid=true] .toast{top:auto;bottom:calc(84px + env(safe-area-inset-bottom))}
+.it.v b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+main[data-vid=true] #mini{display:none}
