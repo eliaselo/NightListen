@@ -1,0 +1,43 @@
+const{chromium,devices}=require('playwright'),http=require('http'),fs=require('fs'),path=require('path'),R=__dirname+'/public',O='/tmp/shots';fs.mkdirSync(O,{recursive:true});
+const T={html:'text/html',js:'text/javascript',css:'text/css',png:'image/png',woff2:'font/woff2',webmanifest:'application/manifest+json'};
+const csp=fs.readFileSync(R+'/_headers','utf8').match(/Content-Security-Policy: (.*)/)[1];
+const srv=http.createServer((q,r)=>{let p=q.url.split('?')[0];if(p==='/')p='/index.html';try{const b=fs.readFileSync(R+p);r.writeHead(200,{'content-type':T[p.split('.').pop()]||'text/plain','content-security-policy':csp});r.end(b)}catch(_){r.writeHead(404);r.end()}});
+const A=(n,c)=>{console.log((c?'ok   ':'FAIL ')+n);if(!c)process.exitCode=1};
+(async()=>{await new Promise(r=>srv.listen(8123,r));const b=await chromium.launch({args:['--autoplay-policy=no-user-gesture-required']});
+const d=devices['iPhone 13'];delete d.defaultBrowserType;
+const ctx=await b.newContext({...d});const p=await ctx.newPage();const err=[];p.on('pageerror',e=>err.push(e.message));p.on('console',m=>m.type()==='error'&&err.push(m.text()));
+await p.goto('http://localhost:8123/');await p.waitForTimeout(400);A('install page shows in Safari on iPhone',await p.locator('#inst').isVisible());await p.screenshot({path:O+'/1-install.png'});
+await p.close();await ctx.addInitScript(()=>{Object.defineProperty(navigator,'standalone',{value:true});window.__ms={};const o=MediaSession.prototype.setActionHandler;MediaSession.prototype.setActionHandler=function(k,f){window.__ms[k]=f;return o.call(this,k,f)}});
+const q=await ctx.newPage();q.setDefaultTimeout(5000);q.on('pageerror',e=>err.push(e.message));q.on('console',m=>m.type()==='error'&&err.push(m.text()));
+const js=(f)=>q.evaluate(f),au=()=>q.evaluate(async()=>{const m=await import('/player.js');return{t:m.el.currentTime,d:m.el.duration,p:m.el.paused,id:m.st.id,a:m.st.a,b:m.st.b,r:m.el.playbackRate,loop:m.el.loop}}),shot=async(n)=>{await q.waitForTimeout(420);return q.screenshot({path:O+'/'+n+'.png'})},w=(n)=>q.waitForTimeout(n),act=async(a,i=0)=>{const top=await q.evaluate(()=>document.querySelector('.sheet')?'#sheet ':!document.querySelector('#player').hidden?'#player ':'');return q.locator(top+'[data-act="'+a+'"]:visible').nth(i).click()},title=()=>q.locator('#player h2').textContent(),o=(t)=>q.locator('.sheet button',{hasText:t}).first().click();
+await q.goto('http://localhost:8123/');await w(400);A('no install page inside the app',!await q.locator('#inst').isVisible());await shot('2-empty');
+console.log('codecs',await js(()=>['audio/mpeg','audio/mp4','audio/flac'].map(t=>new Audio().canPlayType(t))));
+const S='/tmp/s/';await q.setInputFiles('#files',['a.flac','Abel Tesfa - Morning Will Come.wav','s.flac','d.mp3','e.m4a','f.flac','broken.mp3'].map(x=>S+x));
+await q.waitForFunction(()=>/added\./.test(document.querySelector('#toast').textContent),null,{timeout:60000});console.log('toast:',await q.locator('#toast').textContent());
+await q.setInputFiles('#files',[S+'a.flac']);await w(700);A('same song not added twice',/already here/.test(await q.locator('#toast').textContent()));
+await act('tab',1);await w(200);const names=await q.locator('.it b').allTextContents();console.log(names);A('tags read, markup shown as text',names.includes('ሰላም <b>ለሁሉ</b>')&&names.includes('Morning Will Come')&&names.includes('Quiet Waters'));await shot('3-music');
+const n0=names.indexOf('City Asleep');
+await q.locator('.it').nth(n0).click();await w(1200);let s=await au();A('plays',!s.p&&s.t>.5&&s.loop);await shot('4-player');
+await act('setA');await w(1700);await act('setB');s=await au();const len=s.b-s.a;await w(2600);let z=await au();A('A-B repeats '+len.toFixed(2),z.t>=s.a-.1&&z.t<=s.b+.15&&!z.p);await shot('5-ab');
+await act('savepart');await q.fill('#name','Chorus');await shot('6-save');await act('form');await act('clr');
+await act('speed');await shot('7-speed');await o('1.5x');s=await au();A('speed 1.5',s.r===1.5);await act('speed');await o('1x');
+await js(async()=>{const m=await import('/player.js');m.seek(m.el.duration-1.5)});await w(2300);A('goes to next song by itself: '+await title(),await title()!=='City Asleep');s=await au();A('next one is playing from the start',!s.p&&s.t<2);
+// the late case: phone was too busy, the song looped by itself
+await js(async()=>{const m=await import('/player.js');const st=window.setTimeout;window.__st=st;window.setTimeout=(f,t)=>t>50&&t<1600?0:st(f,t);m.seek(m.el.duration-1.3)});const before=await title();await w(2600);await js(()=>{window.setTimeout=window.__st});A('late: still changes song: '+before+' -> '+await title(),before!==await title());
+await js(()=>window.__ms.pause());await w(200);A('lock screen pause',(await au()).p);await js(()=>window.__ms.play());await w(300);A('lock screen play',!(await au()).p);const t1=await title();await js(()=>window.__ms.nexttrack());await w(400);A('lock screen next',t1!==await title());A('10 s lock buttons cleared so next/previous show',await js(()=>window.__ms.seekbackward===null));console.log(await js(()=>[navigator.mediaSession.metadata.title,navigator.mediaSession.metadata.artwork[0]?.src.slice(0,30)]));
+await act('rep');await act('rep');const r0=await title();await js(async()=>{const m=await import('/player.js');m.seek(m.el.duration-1.2)});await w(2000);A('repeat song',r0===await title()&&(await au()).t<2);await act('rep');
+await act('sleep');await shot('8-sleep');await o('End of song');await js(async()=>{const m=await import('/player.js');m.seek(m.el.duration-1.2)});await w(2000);s=await au();A('sleep at end of song stops',s.p&&s.t<1);
+await act('sleep');await o('15 minutes');await act('toggle');await js(()=>{const n=Date.now;Date.now=()=>n()+16*6e4});await w(700);A('sleep timer stops',(await au()).p);
+// slide bar and ring
+await act('close');await q.locator('.it',{hasText:'Rest for'}).click();await w(500);const bb=await q.locator('#pos').boundingBox();await q.mouse.click(bb.x+bb.width/2,bb.y+bb.height/2);await w(400);s=await au();A('slide bar '+s.t.toFixed(0),Math.abs(s.t-950)<60);
+const rb=await q.locator('.ring').boundingBox();const pt=(a)=>[rb.x+rb.width/2+Math.cos(a)*rb.width*.44,rb.y+rb.height/2+Math.sin(a)*rb.width*.44];await q.mouse.move(...pt(Math.PI/2));await q.mouse.down();await q.mouse.move(...pt(Math.PI*.75),{steps:4});await q.mouse.move(...pt(Math.PI),{steps:4});await q.mouse.up();await w(400);s=await au();A('ring '+s.t.toFixed(0),Math.abs(s.t-1425)<60);await shot('9-long');
+await act('fwd');await w(300);A('10 s forward',(await au()).t>s.t+9.5);
+await act('queue');await shot('10-queue');await q.mouse.click(200,60);await w(200);await act('fav');await act('close');
+await act('seg',2);await act('newlist');await q.fill('#name','Sunday');await act('form');await o('Quiet Waters');await o('City Asleep');await o('Hold').catch(()=>{});await shot('11-choose');await q.mouse.click(200,60);await w(300);await shot('12-list');A('playlist has songs',await q.locator('#page .it').count()>=2);
+await act('tab',0);await w(300);await shot('13-home');A('part on Home',await q.locator('.pt').count()===1);await q.locator('.pt').click();await w(400);s=await au();A('part plays with A-B',s.a!=null&&s.b!=null&&!s.p&&s.t>=s.a-.1);await act('close');
+await act('tab',1);await act('seg',0);await q.fill('#find','selam');await w(200);await shot('14-search');A('search',(await q.locator('.it').count())>=1);await q.fill('#find','');await q.locator('#find').blur();await w(400);
+// closed and opened again, without internet
+await q.waitForFunction(()=>navigator.serviceWorker.controller);await w(300);await ctx.setOffline(true);srv.closeAllConnections();srv.close();await q.reload();await w(900);await act('tab',1);A('opens offline with songs kept',await q.locator('.it').count()===(names.length));A('last song waiting',await q.locator('.mini').isVisible());await act('toggle');await w(700);A('plays offline',!(await au()).p);
+await q.locator('[data-act="menu"]:visible').first().click();await shot('15-menu');await o('Delete from');await o('Delete');await w(400);A('delete',await q.locator('.it').count()===names.length-1);
+await q.setViewportSize({width:320,height:568});await act('all');await w(700);await shot('16-small');A('no sideways overflow',await js(()=>document.documentElement.scrollWidth<=innerWidth));
+console.log('errors:',err);A('no page errors',!err.length);await b.close()})().catch(e=>{console.log('CRASH',e.message.slice(0,900));process.exit(1)});

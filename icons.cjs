@@ -1,0 +1,2 @@
+const{chromium}=require('playwright'),fs=require('fs');(async()=>{const b=await chromium.launch(),s=fs.readFileSync(__dirname+'/icon.svg','utf8');
+for(const[n,z]of[['icon-192',192],['icon-512',512],['apple-touch-icon',180]]){const p=await b.newPage({viewport:{width:z,height:z}});await p.setContent('<style>*{margin:0}svg{display:block;width:100vw;height:100vh}</style>'+s.replace('viewBox="0 0 108 108"','viewBox="14 14 80 80"'));await p.screenshot({path:__dirname+'/public/icons/'+n+'.png'})}await b.close()})()

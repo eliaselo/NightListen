@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>NightListen</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="description" content="A music player for your own songs, with A-B repeat, speed and a sleep timer.">
+<meta name="theme-color" content="#080d16">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="NightListen">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="format-detection" content="telephone=no">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="preload" href="fonts/dm-sans-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<div class="nl"><main>
+<div id="under" style="display:contents"><div class="page" id="page"></div><div id="mini" hidden></div><nav id="nav" aria-label="Sections"></nav></div>
+<section class="pl" id="player" aria-label="Player" hidden></section>
+<div id="sheet" hidden></div>
+<div class="toast" id="toast" role="status" hidden></div>
+<div class="inst" id="inst" hidden></div>
+<input id="files" type="file" multiple hidden accept="audio/*,.mp3,.m4a,.aac,.wav,.flac,.aif,.aiff">
+</main></div>
+<noscript>NightListen needs JavaScript.</noscript>
+<script type="module" src="app.js"></script>
+</body>
+</html>
