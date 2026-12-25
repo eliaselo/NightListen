@@ -248,7 +248,7 @@ private fun MiniPlayer(thing: Playable, remote: Remote, onOpen: (String) -> Unit
 @Composable
 private fun Message(toast: Toast, modifier: Modifier, onGone: () -> Unit) {
     LaunchedEffect(toast) {
-        delay(if (toast.undo != null) 6000 else 3500)
+        delay(if (toast.undo != null) 6000 else if (toast.text.length > 80) 7500 else 3500)
         onGone()
     }
     Row(

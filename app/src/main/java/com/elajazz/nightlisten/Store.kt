@@ -98,7 +98,10 @@ data class Saved(
     val videoQueue: VideoQueue = VideoQueue(),
     val lists: List<VideoList> = emptyList(),
     /** What was played last, newest first: ids of songs, addresses of videos and [Playback.bookKey]s. */
-    val recent: List<String> = emptyList()
+    val recent: List<String> = emptyList(),
+    val lamp: Boolean = false,
+    /** Where the listener last fell asleep, until they have carried on from there. */
+    val mark: Mark? = null
 ) {
     fun notes(id: String?) = songs[id] ?: SongNotes()
 
@@ -211,6 +214,10 @@ object Store {
                 .put("count", it.count).put("picture", it.picture)
         }))
         .put("recent", JSONArray(saved.recent))
+        .put("lamp", saved.lamp)
+        .put("mark", saved.mark?.let {
+            JSONObject().put("id", it.id).put("position", it.position).put("at", it.at).put("shown", it.shown)
+        })
         .toString()
 
     internal fun read(text: String): Saved {
@@ -271,7 +278,12 @@ object Store {
                 )
             },
             // Not there in files from before 0.6.0
-            recent = json.optJSONArray("recent")?.strings().orEmpty()
+            recent = json.optJSONArray("recent")?.strings().orEmpty(),
+            // Not there in files from before 0.7.0
+            lamp = json.optBoolean("lamp"),
+            mark = json.optJSONObject("mark")?.let {
+                Mark(it.getString("id"), it.getLong("position"), it.getLong("at"), it.getBoolean("shown"))
+            }
         )
     }
 

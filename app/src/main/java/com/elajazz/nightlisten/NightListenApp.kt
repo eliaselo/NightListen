@@ -13,6 +13,7 @@ class NightListenApp : Application() {
         Speaker.start(this)
         Thumbnails.start(this)
         Playback.equalizer.value = Store.data.equalizer
+        Playback.lamp.value = Store.data.lamp
         NewPipe.init(HttpDownloader(), Localization("en", "US"), ContentCountry("US"))
     }
 }

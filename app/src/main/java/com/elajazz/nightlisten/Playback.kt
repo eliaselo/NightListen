@@ -2,6 +2,7 @@ package com.elajazz.nightlisten
 
 import android.os.SystemClock
 import kotlin.math.pow
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 
 /** The part of song [id] being repeated. Without [b], the person is still choosing the end. */
@@ -19,6 +20,12 @@ sealed interface Sleep {
 object Playback {
     val loop = MutableStateFlow<Loop?>(null)
     val sleep = MutableStateFlow<Sleep>(Sleep.Off)
+
+    /** Whether the sound may walk away from someone who falls asleep. See [Lamp]. */
+    val lamp = MutableStateFlow(false)
+
+    /** The screen was touched. */
+    val touched = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
 
     /** False when the phone is locked or the picture is not on the screen. Then only the sound is loaded. */
     val videoVisible = MutableStateFlow(false)

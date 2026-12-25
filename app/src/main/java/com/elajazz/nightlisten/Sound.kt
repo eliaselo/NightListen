@@ -21,14 +21,15 @@ import kotlin.math.roundToInt
 import kotlin.math.sin
 import kotlin.math.sqrt
 
-/** Everything the sound goes through on its way out: pitch and speed first, then equalizer. */
+/** Everything the sound goes through on its way out: pitch and speed first, then equalizer and [Lamp]. */
 @UnstableApi
 class SoundChain : AudioProcessorChain {
     private val stretch = StretchProcessor()
     val equalizer = EqualizerProcessor()
+    val distance = DistanceProcessor()
     private val bars = TeeAudioProcessor(Levels) // Last, so the bars show what is heard
 
-    override fun getAudioProcessors(): Array<AudioProcessor> = arrayOf(stretch, equalizer, bars)
+    override fun getAudioProcessors(): Array<AudioProcessor> = arrayOf(stretch, equalizer, distance, bars)
 
     override fun applyPlaybackParameters(parameters: PlaybackParameters): PlaybackParameters {
         stretch.speed = parameters.speed

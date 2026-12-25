@@ -16,6 +16,8 @@ A small Android app with three tabs. Everything keeps playing when the phone is 
 - `PlaybackService.kt`: background playing, lock-screen controls, A to B, sleep timer
 - `Sound.kt`, `cpp/`: speed and pitch (Rubber Band), equalizer and limiter. The pitch buttons are
   switched off with `PITCH_CHANGER` in `Playback.kt`.
+- `Lamp.kt`: The Lamp. While the phone lies still the sound slowly walks away and stops; moving the
+  phone brings it back, and Home offers to carry on from where the listener fell asleep
 - `Library.kt`, `Store.kt`: finding songs, and what the app remembers
 - `VideoFinder.kt`, `YouTubeData.kt`: getting picture and sound from YouTube
 - `VideoSearch.kt`: YouTube search and its suggestions

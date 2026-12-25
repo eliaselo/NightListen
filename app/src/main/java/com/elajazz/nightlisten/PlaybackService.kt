@@ -43,7 +43,9 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.guava.future
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -56,6 +58,10 @@ import kotlinx.coroutines.withContext
 class PlaybackService : MediaSessionService() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private val sound = SoundChain()
+    private lateinit var lamp: Lamp
+
+    /** Something plays, or will as soon as it is loaded. */
+    private val busy = MutableStateFlow(false)
     private lateinit var sources: MediaSource.Factory
     private lateinit var player: ExoPlayer
     private lateinit var session: MediaSession
@@ -70,6 +76,7 @@ class PlaybackService : MediaSessionService() {
 
     override fun onCreate() {
         super.onCreate()
+        lamp = Lamp(this, sound.distance)
         sources = DefaultMediaSourceFactory(YouTubeData.factory(this))
         val renderers = object : DefaultRenderersFactory(this) {
             override fun buildAudioSink(
@@ -119,7 +126,13 @@ class PlaybackService : MediaSessionService() {
             .build()
         scope.launch { Playback.equalizer.collect { sound.equalizer.gains = it } }
         scope.launch { Playback.loop.collect { watchLoopEnd(it) } }
+        scope.launch { Playback.touched.collect { lamp.awake() } }
         scope.launch { Playback.sleep.collectLatest(::runSleepTimer) }
+        scope.launch {
+            combine(Playback.lamp, busy) { on, playing -> on && playing }.collectLatest { on ->
+                if (on) lamp.follow(::here, { !player.isPlaying }, player::pause) else keepMark()
+            }
+        }
         scope.launch {
             Playback.videoVisible.collect { visible ->
                 // Without this, a locked phone would keep downloading the picture.
@@ -149,7 +162,23 @@ class PlaybackService : MediaSessionService() {
         super.onDestroy()
     }
 
+    private fun here() = player.currentMediaItem?.let {
+        Mark(it.mediaId, player.currentPosition, System.currentTimeMillis())
+    }
+
+    /** Remembers the place where the listener fell asleep. */
+    private fun keepMark() {
+        val mark = lamp.ended()
+        sound.distance.away = 0f
+        if (mark != null && Playback.lamp.value) Store.edit { it.copy(mark = mark) }
+    }
+
     private inner class PlayerEvents : Player.Listener {
+        override fun onEvents(player: Player, events: Player.Events) {
+            busy.value = player.playWhenReady &&
+                (player.playbackState == Player.STATE_BUFFERING || player.playbackState == Player.STATE_READY)
+        }
+
         override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
             if (reason == Player.MEDIA_ITEM_TRANSITION_REASON_REPEAT || mediaItem == null) return
             val loop = Playback.loop.value
@@ -578,6 +607,7 @@ class PlaybackService : MediaSessionService() {
             customCommand: SessionCommand,
             args: Bundle
         ): ListenableFuture<SessionResult> = scope.future {
+            if (customCommand != LINE_UP) lamp.awake() // That one can come by itself
             val url = args.getString(EXTRA_URL)
             val book = args.getString(EXTRA_BOOK)
             when {
@@ -591,6 +621,13 @@ class PlaybackService : MediaSessionService() {
             }
             SessionResult(SessionResult.RESULT_SUCCESS)
         }
+
+        /** Any button, also on the lock screen and on headphones, comes from someone who is awake. */
+        override fun onPlayerInteractionFinished(
+            session: MediaSession,
+            controllerInfo: MediaSession.ControllerInfo,
+            playerCommands: Player.Commands
+        ) = lamp.awake()
 
         /** The screen sends only the names of songs. */
         override fun onAddMediaItems(

@@ -40,7 +40,10 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import java.io.IOException
+import java.time.Instant
 import java.time.LocalTime
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -172,6 +175,9 @@ fun HomePage(
         item { Start(remote, mayRead, onAllow, onAddBook) }
         return@LazyColumn
     }
+    remote.asleep?.let { (mark, thing) ->
+        item { MorningCard(mark, thing, remote, ways) }
+    }
     item {
         Text(
             "Continue listening", Modifier.edges().padding(bottom = 14.dp),
@@ -244,6 +250,42 @@ fun HomePage(
         }
     }
 }
+
+/** After a night with [Lamp]: back to the last thing heard, in one tap. */
+@Composable
+private fun MorningCard(mark: Mark, thing: Playable, remote: Remote, ways: Ways) =
+    FrontCard(Modifier.edges().padding(bottom = 24.dp)) {
+        val time = Instant.ofEpochMilli(mark.at).atZone(ZoneId.systemDefault())
+            .format(DateTimeFormatter.ofPattern("H:mm"))
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Icon(painterResource(R.drawable.ic_lamp_on), null, Modifier.size(26.dp), Night.Gold)
+            Text(
+                "You fell asleep at about $time", Modifier.weight(1f),
+                style = MaterialTheme.typography.headlineMedium
+            )
+            IconTap(R.drawable.ic_close, "Close", tint = Night.Muted, onClick = remote::forgetMark)
+        }
+        val words = if (thing is Book) wordsOf(thing)?.pieces?.getOrNull(Playback.pieceOf(mark.id)) else null
+        Row(
+            Modifier.padding(top = 10.dp, bottom = 14.dp),
+            Arrangement.spacedBy(12.dp),
+            Alignment.CenterVertically
+        ) {
+            Cover(thing, 52.dp, 9.dp)
+            Column {
+                Name(thing.title)
+                Note(
+                    when {
+                        words != null -> "“$words”"
+                        thing is Book -> placeText(thing, Playback.pieceOf(mark.id))
+                        else -> "The last you heard was at ${clock(mark.position)}"
+                    },
+                    lines = 2
+                )
+            }
+        }
+        Pill("Continue from there", R.drawable.ic_play, gold = true) { remote.wake(mark, thing, ways.watch) }
+    }
 
 /** The first time, when there is nothing to play yet. */
 @Composable

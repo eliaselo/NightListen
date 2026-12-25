@@ -548,6 +548,52 @@ class Remote {
         Store.edit { it.copy(equalizer = gains) }
     }
 
+    // The Lamp
+
+    fun setLamp(on: Boolean) {
+        Store.edit { it.copy(lamp = on) }
+        Playback.lamp.value = on
+        say(
+            if (on) "The Lamp is on. When your phone lies still for 5 minutes, the sound slowly walks away. Move it and the sound comes back."
+            else "The Lamp is off. The sound keeps playing while you sleep."
+        )
+    }
+
+    /** What was playing when the listener fell asleep, for the rest of the day. */
+    val asleep: Pair<Mark, Playable>?
+        get() {
+            val mark = Store.data.mark?.takeIf { System.currentTimeMillis() - it.at in 0..MARK_LASTS_MS } ?: return null
+            return find(mark.id)?.let { mark to it }
+        }
+
+    fun forgetMark() = Store.edit { it.copy(mark = null) }
+
+    /** Plays from a little before the place where the listener fell asleep. */
+    @androidx.annotation.OptIn(UnstableApi::class)
+    fun wake(mark: Mark, thing: Playable, watch: (Hit) -> Unit) {
+        val from = (mark.position - Lamp.BEFORE_MS).coerceAtLeast(0)
+        when (thing) {
+            is Book -> play(thing, (Playback.pieceOf(mark.id) - 1).coerceAtLeast(0))
+            is Video -> {
+                Store.edit { saved -> saved.withVideo(thing.url) { it.copy(position = from) } }
+                if (now.id == thing.url) player?.seekTo(from)
+                watch(Hit(thing.url, thing.title, thing.author, thing.duration))
+            }
+            is Song -> {
+                val queue = Store.data.queue.ids.filter { Library.song(it) != null }
+                val ids = if (thing.id in queue) queue else Library.songs.map { it.id }
+                // Or it would jump to where the sound stopped.
+                Store.edit { saved -> saved.withNotes(thing.id) { it.copy(position = 0) } }
+                choseMusic()
+                start(ids, ids.indexOf(thing.id), from)
+                player?.play()
+            }
+        }
+        open = true
+        forgetMark()
+        refresh()
+    }
+
     // A to B
 
     fun setA(shown: Shown) {
@@ -634,6 +680,7 @@ class Remote {
 
     private companion object {
         const val SHORTEST_LOOP = 1000L
+        const val MARK_LASTS_MS = 18 * 3_600_000L
     }
 }
 

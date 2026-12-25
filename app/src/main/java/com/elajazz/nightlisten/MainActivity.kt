@@ -100,6 +100,7 @@ class MainActivity : ComponentActivity() {
     override fun onStart() {
         super.onStart()
         Levels.watched = true
+        showMark()
         // A voice may have been added while the app was away
         if (Speaker.missing.value) lookForVoice()
         findSongs() // Songs may have been added while the app was away
@@ -113,6 +114,20 @@ class MainActivity : ComponentActivity() {
                 waitingLink?.let(::open)
             }
         }, ContextCompat.getMainExecutor(this))
+    }
+
+    /** The first look at the phone in the morning shows where the night began. */
+    private fun showMark() {
+        val mark = Store.data.mark ?: return
+        if (mark.shown || remote.coming != null) return
+        Store.edit { it.copy(mark = mark.copy(shown = true)) }
+        remote.open = false
+        remote.tab = Tab.Home
+    }
+
+    override fun onUserInteraction() {
+        super.onUserInteraction()
+        Playback.touched.tryEmit(Unit)
     }
 
     override fun onStop() {

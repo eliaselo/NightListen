@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -47,6 +48,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -95,7 +97,7 @@ fun PlayerPage(
 }
 
 @Composable
-private fun Top(from: String, onClose: () -> Unit) = Row(
+private fun Top(from: String, remote: Remote, onClose: () -> Unit) = Row(
     Modifier
         .fillMaxWidth()
         .height(56.dp)
@@ -118,9 +120,27 @@ private fun Top(from: String, onClose: () -> Unit) = Row(
         textAlign = TextAlign.Center,
         style = MaterialTheme.typography.bodyMedium
     )
+    LampSwitch(Store.data.lamp, remote::setLamp)
     Box(Modifier.size(48.dp), Alignment.Center) {
         Icon(painterResource(R.drawable.ic_elajazz), null, Modifier.size(30.dp, 32.dp), Color.Unspecified)
     }
+}
+
+/** Lets the sound walk away from someone who falls asleep, or not. */
+@Composable
+private fun LampSwitch(on: Boolean, onChange: (Boolean) -> Unit) = Box(
+    Modifier
+        .size(48.dp)
+        .clip(CircleShape)
+        .toggleable(on, role = Role.Switch, onValueChange = onChange)
+        .semantics { contentDescription = "The Lamp, follows your sleep" },
+    Alignment.Center
+) {
+    if (on) Box(Modifier.size(38.dp).background(Night.Gold.copy(alpha = 0.2f), CircleShape))
+    Icon(
+        painterResource(if (on) R.drawable.ic_lamp_on else R.drawable.ic_lamp), null,
+        Modifier.size(24.dp), if (on) Night.Gold else Night.Icon
+    )
 }
 
 /** Everything but the ring has its own height. The ring takes what is left of the screen. */
@@ -271,7 +291,7 @@ private fun SongPlayer(song: Song, remote: Remote, tint: Tint, high: Dp, ways: W
     } else {
         "My music"
     }
-    Top(from, onClose)
+    Top(from, remote, onClose)
     RingAndRest(high, { size ->
         SoundRing(
             song, size, shown.playing,
@@ -370,7 +390,7 @@ private fun VideoPlayer(
     val here = queue.indexOf(video.url)
     Top(
         if (here < 0) "YouTube" else "${queue.name.ifEmpty { "Queue" }}, ${here + 1} of ${queue.videos.size}",
-        onClose
+        remote, onClose
     )
     SwipeZone(shown, remote, shape = RectangleShape, onPreview = { preview = it }) {
         val player = remote.player.takeIf { remote.now.id == video.url }
@@ -450,7 +470,7 @@ private fun BookPlayer(book: Book, remote: Remote, high: Dp, onAddVoice: () -> U
     fun at(part: Float) = (part * last).roundToInt()
     var preview by remember { mutableStateOf<Int?>(null) }
     val chosen = preview ?: piece
-    Top(text?.chapterAt(chosen)?.title ?: "Book", onClose)
+    Top(text?.chapterAt(chosen)?.title ?: "Book", remote, onClose)
     RingAndRest(high, { size ->
         SoundRing(
             book, size, playing,
