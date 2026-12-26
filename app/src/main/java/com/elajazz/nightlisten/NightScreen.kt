@@ -76,11 +76,12 @@ fun NightScreen(
     onRemove: (Song) -> Unit
 ) {
     var sheet by remember { mutableStateOf<Sheet?>(null) }
-    var view by rememberSaveable { mutableStateOf(View.Songs) }
+    var view by rememberSaveable { mutableStateOf(Store.data.shown.first()) }
     var opened by rememberSaveable { mutableStateOf<String?>(null) }
     val lists = Tab.entries.associateWith { rememberLazyListState() }
     val scope = rememberCoroutineScope()
     val search = remember { VideoSearch(scope) }
+    val arrange = remember { Arrange() }
     LaunchedEffect(remote.now.playing, remote.player) {
         while (remote.now.playing) {
             delay(250)
@@ -134,7 +135,8 @@ fun NightScreen(
             opened = it
             remote.tab = Tab.Music
         },
-        sheet = { sheet = it }
+        sheet = { sheet = it },
+        arrange = arrange
     )
     val close = {
         remote.open = false
@@ -159,8 +161,9 @@ fun NightScreen(
                     Tab.Books -> BooksPage(remote, list, addingBook, bookProblem, onAddBook, ways)
                 }
             }
-            // The keyboard needs the room.
-            if (WindowInsets.ime.getBottom(LocalDensity.current) == 0) {
+            // The keyboard needs the room, and so does putting things in order.
+            val arranging = remote.tab == Tab.Music && arrange.hand != null
+            if (!arranging && WindowInsets.ime.getBottom(LocalDensity.current) == 0) {
                 if (thing != null) MiniPlayer(thing, remote, onOpen) { remote.open = true }
                 Tabs(remote.tab) { tab ->
                     // A second tap goes back to the top.
@@ -185,7 +188,7 @@ fun NightScreen(
             }
         }
     }
-    SheetHost(sheet, remote, { sheet = it }, onRemove, onOpen, onAddVoice)
+    SheetHost(sheet, remote, arrange, { sheet = it }, onRemove, onOpen, onAddVoice)
 }
 
 @Composable

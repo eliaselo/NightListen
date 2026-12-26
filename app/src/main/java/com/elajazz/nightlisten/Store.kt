@@ -103,8 +103,28 @@ data class Saved(
     /** Where the listener last fell asleep, until they have carried on from there. */
     val mark: Mark? = null,
     /** Folders that are left out of the music, as in [Song.place]. */
-    val hidden: List<String> = emptyList()
+    val hidden: List<String> = emptyList(),
+    /** The row of buttons in Music, in the listener's order, and the ones that are switched off. */
+    val buttons: List<View> = View.entries,
+    val off: Set<View> = emptySet(),
+    val looks: Map<View, Look> = emptyMap(),
+    /** The lists that are in the listener's own order. The others go from A to Z. */
+    val byHand: Set<View> = setOf(View.Playlists),
+    /**
+     * Own orders, by [Hand.name]. What is new is not in them. The songs in [playlists] are in their
+     * order already, but the playlists are not: a map with another order counts as the same map.
+     */
+    val orders: Map<String, List<String>> = emptyMap()
 ) {
+    /** The buttons to show. The first one is the list that Music opens with. */
+    val shown get() = buttons.filter { it !in off }.ifEmpty { View.entries }
+
+    fun look(view: View) = looks[view] ?: if (view == View.Playlists) Look.Large else Look.Thumbnails
+
+    val playlistNames get() =
+        if (View.Playlists in byHand) playlists.keys.toList().inOrder(orders[View.Playlists.name]) { it }
+        else playlists.keys.sortedWith(NameOrder)
+
     fun notes(id: String?) = songs[id] ?: SongNotes()
 
     fun withNotes(id: String, change: (SongNotes) -> SongNotes) =
@@ -221,6 +241,11 @@ object Store {
             JSONObject().put("id", it.id).put("position", it.position).put("at", it.at).put("shown", it.shown)
         })
         .put("hidden", JSONArray(saved.hidden))
+        .put("buttons", JSONArray(saved.buttons.map { it.name }))
+        .put("off", JSONArray(saved.off.map { it.name }))
+        .put("looks", JSONObject().also { all -> saved.looks.forEach { (view, look) -> all.put(view.name, look.name) } })
+        .put("byHand", JSONArray(saved.byHand.map { it.name }))
+        .put("orders", JSONObject().also { all -> saved.orders.forEach { (name, keys) -> all.put(name, JSONArray(keys)) } })
         .toString()
 
     internal fun read(text: String): Saved {
@@ -288,10 +313,23 @@ object Store {
                 Mark(it.getString("id"), it.getLong("position"), it.getLong("at"), it.getBoolean("shown"))
             },
             // Not there in files from before 0.7.1
-            hidden = json.optJSONArray("hidden")?.strings().orEmpty()
+            hidden = json.optJSONArray("hidden")?.strings().orEmpty(),
+            // Not there in files from before 0.8.0
+            buttons = (json.optJSONArray("buttons")?.views().orEmpty() + View.entries).distinct(),
+            off = json.optJSONArray("off")?.views().orEmpty().toSet(),
+            looks = json.optJSONObject("looks")?.let { all ->
+                View.entries.mapNotNull { view ->
+                    Look.entries.find { it.name == all.optString(view.name) }?.let { view to it }
+                }.toMap()
+            }.orEmpty(),
+            byHand = json.optJSONArray("byHand")?.views()?.toSet() ?: Saved().byHand,
+            orders = json.optJSONObject("orders")?.let { all ->
+                all.keys().asSequence().associateWith { all.getJSONArray(it).strings() }
+            }.orEmpty()
         )
     }
 
     private fun JSONArray.objects() = List(length(), ::getJSONObject)
     private fun JSONArray.strings() = List(length(), ::getString)
+    private fun JSONArray.views() = strings().mapNotNull { name -> View.entries.find { it.name == name } }
 }

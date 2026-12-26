@@ -6,6 +6,74 @@ enum class View(val label: String) {
     Playlists("Playlists"), Favourites("Favourites"), Parts("A-B")
 }
 
+/** How big the pictures in a list are, and how many are next to each other. */
+enum class Look(val label: String, val across: Int, val icon: Int) {
+    Large("Large icons", 2, R.drawable.ic_large_icons),
+    Small("Small icons", 3, R.drawable.ic_small_icons),
+    Thumbnails("Thumbnails", 1, R.drawable.ic_thumbnails)
+}
+
+/** Something that can be put in order by hand. */
+sealed interface Hand {
+    /** For [Saved.orders]. */
+    val name: String
+
+    data object Buttons : Hand {
+        override val name get() = ""
+    }
+
+    /** The folders, artists, albums or playlists. */
+    data class Groups(val view: View) : Hand {
+        override val name get() = view.name
+    }
+
+    /** The songs in one of them. */
+    data class Songs(val group: Group) : Hand {
+        override val name get() = songsName(group.view, group.key)
+    }
+}
+
+private fun songsName(view: View, key: String) = "${view.name} $key"
+
+/** These things in the order of [keys]. New ones, which are not in there, come after them. */
+internal fun <T> List<T>.inOrder(keys: List<String>?, key: (T) -> String): List<T> {
+    if (keys == null) return this
+    val places = keys.withIndex().associate { (i, it) -> it to i }
+    return sortedBy { places[key(it)] ?: Int.MAX_VALUE }
+}
+
+/**
+ * [all] after the ones that were on the screen were put in the order of [moved]. The others, such as
+ * hidden folders and songs on a memory card that is not in the phone, keep their places.
+ */
+internal fun reorder(all: List<String>, moved: List<String>): List<String> {
+    val places = moved.toSet()
+    val next = moved.distinct().iterator()
+    return (all.distinct() + (places - all.toSet())).map { if (it in places) next.next() else it }
+}
+
+/** What to remember after [hand] was put in the order of [keys]. */
+internal fun Saved.arranged(hand: Hand, keys: List<String>): Saved = when (hand) {
+    Hand.Buttons -> copy(buttons = keys.map(View::valueOf))
+    is Hand.Groups -> copy(
+        orders = orders + (hand.name to reorder(orders[hand.name].orEmpty(), keys)), byHand = byHand + hand.view
+    )
+    is Hand.Songs -> {
+        val list = hand.group.key
+        if (hand.group.view != View.Playlists) {
+            copy(orders = orders + (hand.name to reorder(orders[hand.name].orEmpty(), keys)))
+        } else if (list in playlists) {
+            val ids = playlists.getValue(list)
+            copy(playlists = playlists + (list to reorder(ids, keys.filter { it in ids })))
+        } else this
+    }
+}
+
+/** [now] with the orders and buttons as they were in this one, [keys] being the order of [hand] then. */
+internal fun Saved.orderBack(now: Saved, hand: Hand, keys: List<String>): Saved =
+    (if (hand is Hand.Songs) now.arranged(hand, keys) else now)
+        .copy(buttons = buttons, off = off, byHand = byHand, orders = orders)
+
 /**
  * Songs that belong together: a folder, an artist, an album or a playlist. The list without a
  * heading is one group with no name. The [key] tells apart two folders with the same name.
@@ -22,6 +90,16 @@ data class Group(
 }
 
 internal fun groups(songs: List<Song>, view: View, search: String, saved: Saved): List<Group> {
+    val all = found(songs, view, search, saved)
+    if (view == View.Playlists) return all
+    val own = if (view in saved.byHand) all.inOrder(saved.orders[view.name]) { it.key } else all
+    return own.map { group ->
+        val order = saved.orders[songsName(view, group.key)]
+        if (order == null) group else group.copy(songs = group.songs.inOrder(order) { it.id })
+    }
+}
+
+private fun found(songs: List<Song>, view: View, search: String, saved: Saved): List<Group> {
     val words = search.trim().lowercase()
     val found = songs.filter { "${it.title} ${it.artist} ${it.album}".lowercase().contains(words) }
     fun by(key: (Song) -> String, about: (List<Song>) -> String) =
@@ -42,7 +120,9 @@ internal fun groups(songs: List<Song>, view: View, search: String, saved: Saved)
         View.Folders -> folders(songs).filter { words in it.name.orEmpty().lowercase() || words in inside(it.key) }
         View.Playlists -> {
             val byId = found.associateBy { it.id }
-            saved.playlists.map { (name, ids) -> Group(name, ids.mapNotNull(byId::get), view, name) }
+            saved.playlistNames.map { name ->
+                Group(name, saved.playlists.getValue(name).mapNotNull(byId::get), view, name)
+            }
         }
     }
 }

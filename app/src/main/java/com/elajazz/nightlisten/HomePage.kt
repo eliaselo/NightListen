@@ -58,7 +58,8 @@ class Ways(
     /** Opens a pasted link: a video, a playlist or both. */
     val link: (String) -> Unit,
     val playlist: (String) -> Unit,
-    val sheet: (Sheet) -> Unit
+    val sheet: (Sheet) -> Unit,
+    val arrange: Arrange
 )
 
 /** The buttons and the place of something, the same for a song, a video and a book. */
@@ -217,7 +218,7 @@ fun HomePage(
         item {
             Heading("Your playlists")
             Shelf {
-                items(saved.playlists.keys.toList()) { name ->
+                items(saved.playlistNames) { name ->
                     PlaylistTile(name, Modifier.width(158.dp)) { ways.playlist(name) }
                 }
             }
@@ -442,8 +443,9 @@ fun PlaylistTile(name: String, modifier: Modifier, onClick: () -> Unit) {
 
 internal fun countText(songs: Int) = if (songs == 1) "1 song" else "$songs songs"
 
+/** The covers of the first songs together. */
 @Composable
-private fun Collage(songs: List<Song>, modifier: Modifier) {
+fun Collage(songs: List<Song>, modifier: Modifier) {
     @Composable
     fun One(song: Song, width: Dp, at: Modifier) = Picture(artOf(song, width), at)
     when (songs.size) {

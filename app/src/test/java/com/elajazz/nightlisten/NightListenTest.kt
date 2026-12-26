@@ -70,7 +70,12 @@ class NightListenTest {
             voice = "engine|en-us-x",
             videoQueue = VideoQueue("Worship", "list", listOf(Hit(watch, "One", "Choir", 7), Hit("u2", "Two", "", 0))),
             lists = listOf(VideoList("list", "Worship", "Choir", 24, "picture")),
-            hidden = listOf("/storage/emulated/0/Recordings", ADDED_SONGS)
+            hidden = listOf("/storage/emulated/0/Recordings", ADDED_SONGS),
+            buttons = listOf(View.Albums) + (View.entries - View.Albums),
+            off = setOf(View.Parts, View.Artists),
+            looks = mapOf(View.Albums to Look.Small, View.Playlists to Look.Thumbnails),
+            byHand = setOf(View.Albums),
+            orders = mapOf("Albums" to listOf("b", "a"), "Albums b" to listOf("/2", "/1"))
         )
         assertEquals(saved, Store.read(Store.write(saved)))
         assertEquals(Saved(), Store.read(Store.write(Saved())))

@@ -4,6 +4,7 @@ import android.media.MediaPlayer
 import android.os.SystemClock
 import android.util.Log
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -44,6 +45,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
@@ -85,6 +87,9 @@ sealed interface Sheet {
     /** For a folder, an artist or an album. */
     data class GroupMenu(val group: Group) : Sheet
     data object HiddenFolders : Sheet
+
+    /** The size of the pictures and the order of a list in Music. */
+    data class Layout(val view: View) : Sheet
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -92,6 +97,7 @@ sealed interface Sheet {
 fun SheetHost(
     sheet: Sheet?,
     remote: Remote,
+    arrange: Arrange,
     open: (Sheet?) -> Unit,
     removeSong: (Song) -> Unit,
     onOpen: (String) -> Unit,
@@ -173,8 +179,9 @@ fun SheetHost(
                 Sheet.SongQueue -> QueueSheet(remote, close)
                 is Sheet.SongMenu -> SongMenuSheet(sheet, remote, open, removeSong)
                 is Sheet.AddToPlaylist -> PlaylistSheet(sheet.song, remote, close)
-                is Sheet.GroupMenu -> GroupMenuSheet(sheet.group, remote, close)
+                is Sheet.GroupMenu -> GroupMenuSheet(sheet.group, remote, arrange, close)
                 Sheet.HiddenFolders -> HiddenSheet(close)
+                is Sheet.Layout -> LayoutSheet(sheet.view, arrange, close)
             }
         }
     }
@@ -484,15 +491,21 @@ private fun SongMenuSheet(
 }
 
 @Composable
-private fun GroupMenuSheet(group: Group, remote: Remote, close: () -> Unit) {
+private fun GroupMenuSheet(group: Group, remote: Remote, arrange: Arrange, close: () -> Unit) {
     Title(group.name.orEmpty(), close)
     fun play(songs: List<Song>) {
         remote.playAll(songs)
         remote.open = true
         close()
     }
-    Option("Play all") { play(group.songs) }
-    Option("Shuffle") { play(group.songs.shuffled()) }
+    if (group.songs.isNotEmpty()) {
+        Option("Play all") { play(group.songs) }
+        Option("Shuffle") { play(group.songs.shuffled()) }
+    }
+    Option("Move ${group.view.label.lowercase()}") {
+        arrange.start(Hand.Groups(group.view), near = group.key)
+        close()
+    }
     if (group.view == View.Folders) {
         Option("Hide this folder") {
             Store.edit { it.copy(hidden = it.hidden - group.key + group.key) }
@@ -502,6 +515,87 @@ private fun GroupMenuSheet(group: Group, remote: Remote, close: () -> Unit) {
             close()
         }
     }
+}
+
+@Composable
+private fun ColumnScope.LayoutSheet(view: View, arrange: Arrange, close: () -> Unit) {
+    val saved = Store.data
+    Title("${view.label} layout", close)
+    Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
+        Row(Modifier.padding(top = 4.dp, bottom = 20.dp), Arrangement.spacedBy(10.dp)) {
+            Look.entries.forEach { look ->
+                val on = look == saved.look(view)
+                Picked(on, Modifier.weight(1f).heightIn(min = 100.dp), {
+                    Store.edit { it.copy(looks = it.looks + (view to look)) }
+                }) {
+                    Icon(painterResource(look.icon), null, Modifier.size(44.dp), if (on) Night.Gold else Night.Icon)
+                    Spacer(Modifier.height(9.dp))
+                    PickedText(look.label, on)
+                }
+            }
+        }
+        if (view.movable) {
+            Text(
+                "Order", Modifier.padding(bottom = 9.dp),
+                color = Night.Muted,
+                fontWeight = FontWeight.SemiBold,
+                style = MaterialTheme.typography.bodyMedium
+            )
+            Row(Modifier.padding(bottom = 10.dp), Arrangement.spacedBy(10.dp)) {
+                listOf("A to Z" to false, "My order" to true).forEach { (text, own) ->
+                    val on = own == view in saved.byHand
+                    Picked(on, Modifier.weight(1f).heightIn(min = 48.dp), {
+                        Store.edit { it.copy(byHand = if (own) it.byHand + view else it.byHand - view) }
+                    }) { PickedText(text, on) }
+                }
+            }
+            IconOption("Move ${view.label.lowercase()} by hand", R.drawable.ic_move) {
+                arrange.start(Hand.Groups(view))
+                close()
+            }
+        }
+        IconOption("Change the row of buttons", R.drawable.ic_edit) {
+            arrange.start(Hand.Buttons)
+            close()
+        }
+    }
+}
+
+/** One of a few choices next to each other. */
+@Composable
+private fun Picked(on: Boolean, modifier: Modifier, onPick: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
+    val shape = RoundedCornerShape(16.dp)
+    Column(
+        modifier
+            .clip(shape)
+            .background(Night.Card)
+            .border(2.dp, if (on) Night.Gold else Color.Transparent, shape)
+            .clickable(role = Role.Button, onClick = onPick)
+            .semantics { selected = on }
+            .padding(4.dp, 10.dp),
+        Arrangement.Center,
+        Alignment.CenterHorizontally,
+        content
+    )
+}
+
+@Composable
+private fun PickedText(text: String, on: Boolean) = Text(
+    text,
+    color = if (on) Night.Gold else Night.Ivory,
+    fontWeight = FontWeight.SemiBold,
+    textAlign = TextAlign.Center,
+    style = MaterialTheme.typography.bodyMedium.copy(fontSize = 15.sp)
+)
+
+@Composable
+private fun IconOption(text: String, icon: Int, onClick: () -> Unit) = Row(
+    Modifier.fillMaxWidth().heightIn(min = 54.dp).clickable(role = Role.Button, onClick = onClick),
+    Arrangement.spacedBy(14.dp),
+    Alignment.CenterVertically
+) {
+    Icon(painterResource(icon), null, Modifier.size(22.dp), Night.Gold)
+    Text(text, fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.bodyLarge.copy(fontSize = 17.sp))
 }
 
 @Composable
@@ -545,7 +639,7 @@ private fun ColumnScope.PlaylistSheet(song: Song, remote: Remote, close: () -> U
         QuietButton("Create", onClick = make)
     }
     Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
-        Store.data.playlists.keys.forEach { list ->
+        Store.data.playlistNames.forEach { list ->
             val inside = song.id in Store.data.playlists.getValue(list)
             Option(if (inside) "$list (already there)" else list, inside) { add(list) }
         }

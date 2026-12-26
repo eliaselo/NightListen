@@ -4,7 +4,8 @@ A small Android app with three tabs. Everything keeps playing when the phone is 
 
 - **Music** plays the songs on the phone, and songs added from Google Drive or a memory card. A to B
   repeat with saved sections, speed for each song, equalizer, queue, playlists,
-  favourites, sleep timer. Folders, artists and albums open on their own page, and folders can be hidden. Long recordings carry on where they stopped.
+  favourites, sleep timer. Folders, artists and albums open on their own page, and folders can be hidden. The row of
+  buttons, the size of the pictures and the order of every list can be changed. Long recordings carry on where they stopped.
 - **Video** searches YouTube and plays videos and links, without an account. With the phone locked
   only the sound is loaded.
 - **Books** reads PDF and EPUB books aloud in English with the phone's own voice, and remembers
@@ -20,6 +21,7 @@ A small Android app with three tabs. Everything keeps playing when the phone is 
   phone brings it back, and Home offers to carry on from where the listener fell asleep
 - `Library.kt`, `Store.kt`: finding songs, and what the app remembers
 - `Groups.kt`: folders, artists and albums, their order, and searching in them
+- `Arrange.kt`: putting albums, playlists, songs and buttons in order with a finger
 - `VideoFinder.kt`, `YouTubeData.kt`: getting picture and sound from YouTube
 - `VideoSearch.kt`: YouTube search and its suggestions
 - `BookText.kt`, `BookShelf.kt`: getting the text out of books, cut into short pieces
