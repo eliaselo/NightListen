@@ -101,7 +101,9 @@ data class Saved(
     val recent: List<String> = emptyList(),
     val lamp: Boolean = false,
     /** Where the listener last fell asleep, until they have carried on from there. */
-    val mark: Mark? = null
+    val mark: Mark? = null,
+    /** Folders that are left out of the music, as in [Song.place]. */
+    val hidden: List<String> = emptyList()
 ) {
     fun notes(id: String?) = songs[id] ?: SongNotes()
 
@@ -218,6 +220,7 @@ object Store {
         .put("mark", saved.mark?.let {
             JSONObject().put("id", it.id).put("position", it.position).put("at", it.at).put("shown", it.shown)
         })
+        .put("hidden", JSONArray(saved.hidden))
         .toString()
 
     internal fun read(text: String): Saved {
@@ -283,7 +286,9 @@ object Store {
             lamp = json.optBoolean("lamp"),
             mark = json.optJSONObject("mark")?.let {
                 Mark(it.getString("id"), it.getLong("position"), it.getLong("at"), it.getBoolean("shown"))
-            }
+            },
+            // Not there in files from before 0.7.1
+            hidden = json.optJSONArray("hidden")?.strings().orEmpty()
         )
     }
 

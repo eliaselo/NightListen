@@ -168,7 +168,8 @@ fun HomePage(
     ways: Ways
 ) = LazyColumn(Modifier.fillMaxSize(), list, PaddingValues(bottom = 28.dp)) {
     val saved = Store.data
-    val songs = Library.songs
+    val all = Library.songs
+    val songs = visible(all, saved.hidden)
     val big = remote.unfinished
     item { PageTop(greeting(LocalTime.now().hour)) }
     if (big.isEmpty()) {
@@ -198,7 +199,7 @@ fun HomePage(
             }
         }
     }
-    val parts = savedParts(songs, saved)
+    val parts = savedParts(all, saved)
     if (parts.isNotEmpty()) {
         item {
             Heading("Parts you repeat")
@@ -222,7 +223,7 @@ fun HomePage(
             }
         }
     }
-    if (songs.isEmpty() && !mayRead) {
+    if (all.isEmpty() && !mayRead) {
         item { FindSongs(onAllow, Modifier.edges().padding(top = 28.dp)) }
     }
     if (saved.videos.isNotEmpty()) {

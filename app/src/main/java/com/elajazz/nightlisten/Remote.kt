@@ -170,6 +170,7 @@ class Remote {
     val song: Song?
         get() = Library.song(now.id)
             ?: Store.data.queue.let { Library.song(it.ids.getOrNull(it.index)) }
+            ?: visible(Library.songs, Store.data.hidden).firstOrNull()
             ?: Library.songs.firstOrNull()
 
     val music: Shown?
@@ -415,7 +416,7 @@ class Remote {
         val song = song ?: return
         val queue = Store.data.queue
         if (queue.ids.getOrNull(queue.index) == song.id) return
-        val ids = Library.songs.map { it.id }
+        val ids = songsAround(song).map { it.id }
         Store.edit { it.copy(queue = it.queue.copy(ids = ids, index = ids.indexOf(song.id), position = 0)) }
     }
 
@@ -581,7 +582,7 @@ class Remote {
             }
             is Song -> {
                 val queue = Store.data.queue.ids.filter { Library.song(it) != null }
-                val ids = if (thing.id in queue) queue else Library.songs.map { it.id }
+                val ids = if (thing.id in queue) queue else songsAround(thing).map { it.id }
                 // Or it would jump to where the sound stopped.
                 Store.edit { saved -> saved.withNotes(thing.id) { it.copy(position = 0) } }
                 choseMusic()
@@ -626,7 +627,8 @@ class Remote {
         val p = player ?: return
         choseMusic()
         if (now.id != song.id) {
-            start(Library.songs.map { it.id }, Library.songs.indexOf(song), part.a)
+            val songs = songsAround(song)
+            start(songs.map { it.id }, songs.indexOf(song), part.a)
             p.play()
             refresh()
         }

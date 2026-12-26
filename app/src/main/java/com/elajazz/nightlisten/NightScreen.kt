@@ -76,7 +76,8 @@ fun NightScreen(
     onRemove: (Song) -> Unit
 ) {
     var sheet by remember { mutableStateOf<Sheet?>(null) }
-    var playlist by rememberSaveable { mutableStateOf<String?>(null) }
+    var view by rememberSaveable { mutableStateOf(View.Songs) }
+    var opened by rememberSaveable { mutableStateOf<String?>(null) }
     val lists = Tab.entries.associateWith { rememberLazyListState() }
     val scope = rememberCoroutineScope()
     val search = remember { VideoSearch(scope) }
@@ -117,7 +118,7 @@ fun NightScreen(
                 is Book -> if (!remote.isIn(thing) || !remote.now.playing) remote.play(thing, remote.piece(thing))
                 is Song -> {
                     val shown = remote.music
-                    if (thing.id != shown?.id) remote.play(Library.songs, thing)
+                    if (thing.id != shown?.id) remote.play(songsAround(thing), thing)
                     else if (!shown.playing) remote.toggle(shown, onOpen)
                 }
             }
@@ -129,7 +130,8 @@ fun NightScreen(
             onOpen(text)
         },
         playlist = {
-            playlist = it
+            view = View.Playlists
+            opened = it
             remote.tab = Tab.Music
         },
         sheet = { sheet = it }
@@ -149,7 +151,10 @@ fun NightScreen(
                 when (remote.tab) {
                     Tab.Home -> HomePage(remote, list, mayRead, onAllow, { remote.tab = Tab.Books; onAddBook() }, ways)
                     Tab.Music ->
-                        MusicPage(remote, list, mayRead, onAllow, onAdd, adding, playlist, { playlist = it }, ways)
+                        MusicPage(remote, list, mayRead, onAllow, onAdd, adding, Place(view, opened), {
+                            view = it.view
+                            opened = it.open
+                        }, ways)
                     Tab.Video -> VideoPage(remote, list, search, videoLists, link, ways)
                     Tab.Books -> BooksPage(remote, list, addingBook, bookProblem, onAddBook, ways)
                 }
@@ -160,7 +165,7 @@ fun NightScreen(
                 Tabs(remote.tab) { tab ->
                     // A second tap goes back to the top.
                     if (tab == remote.tab) scope.launch { lists.getValue(tab).animateScrollToItem(0) }
-                    if (tab == Tab.Music) playlist = null
+                    if (tab == Tab.Music) opened = null
                     remote.tab = tab
                 }
             }

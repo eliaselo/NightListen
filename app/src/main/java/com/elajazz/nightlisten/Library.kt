@@ -32,7 +32,6 @@ data class Song(
     override val title: String,
     val artist: String,
     val album: String,
-    val folder: String,
     val duration: Long,
     /** Copied into the app with "Add songs", so the app may delete it too. */
     val added: Boolean = false,
@@ -41,6 +40,9 @@ data class Song(
 ) : Playable {
     override val key get() = id
     override val by get() = artist
+
+    /** The folder it is in, with everything before it: two folders may have the same name. */
+    val place: String = if (added) ADDED_SONGS else File(id).parent.orEmpty()
 
     fun toMediaItem(): MediaItem = MediaItem.Builder()
         .setMediaId(id)
@@ -72,7 +74,7 @@ object Library {
 
     suspend fun load(context: Context) {
         val found = withContext(Dispatchers.IO) {
-            (onPhone(context) + addedSongs(context)).sortedBy { it.title.lowercase() }
+            (onPhone(context) + addedSongs(context)).sortedWith(compareBy(NameOrder) { it.title })
         }
         byId = found.associateBy { it.id }
         songs = found
@@ -104,7 +106,6 @@ object Library {
                             title = row.getString(2).orEmpty().ifBlank { file.nameWithoutExtension },
                             artist = named(row.getString(3), "Unknown artist"),
                             album = named(row.getString(4), "Unknown album"),
-                            folder = file.parentFile?.name.orEmpty(),
                             duration = row.getLong(5),
                             since = row.getLong(6)
                         )
@@ -134,7 +135,6 @@ object Library {
                 ),
                 artist = named(tag(MediaMetadataRetriever.METADATA_KEY_ARTIST), "Unknown artist"),
                 album = named(tag(MediaMetadataRetriever.METADATA_KEY_ALBUM), "Unknown album"),
-                folder = "Added songs",
                 duration = tag(MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLongOrNull() ?: 0,
                 added = true,
                 since = file.lastModified() / 1000

@@ -155,6 +155,8 @@ class MainActivity : ComponentActivity() {
         lifecycleScope.launch {
             val count = Library.add(applicationContext, uris)
             adding = false
+            // Or the new songs would not be seen.
+            if (count > 0) Store.edit { it.copy(hidden = it.hidden - ADDED_SONGS) }
             val songs = if (count == 1) "1 song" else "$count songs"
             remote.say(
                 if (count == uris.size) "Added $songs."

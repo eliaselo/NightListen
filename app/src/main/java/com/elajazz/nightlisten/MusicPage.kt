@@ -5,12 +5,14 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -20,6 +22,7 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -41,37 +44,16 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
-enum class View(val label: String) {
-    Songs("Songs"), Favourites("Favourites"), Playlists("Playlists"), Parts("A-B"),
-    Artists("Artists"), Albums("Albums"), Folders("Folders")
-}
+/** What [MusicPage] shows. [open] is the key of the folder, artist, album or playlist that is open. */
+data class Place(val view: View = View.Songs, val open: String? = null)
 
-/** Songs under one heading. The list without headings is one group with no name. */
-data class Group(val name: String?, val songs: List<Song>)
-
-internal fun groups(songs: List<Song>, view: View, search: String, saved: Saved): List<Group> {
-    val words = search.trim().lowercase()
-    val found = songs.filter { "${it.title} ${it.artist} ${it.album}".lowercase().contains(words) }
-    fun by(key: (Song) -> String) =
-        found.groupBy(key).toSortedMap(String.CASE_INSENSITIVE_ORDER).map { Group(it.key, it.value) }
-    return when (view) {
-        View.Songs -> listOf(Group(null, found))
-        View.Favourites -> listOf(Group(null, found.filter { saved.notes(it.id).favourite }))
-        View.Parts -> listOf(Group(null, found.filter { saved.notes(it.id).parts.isNotEmpty() }))
-        View.Artists -> by { it.artist }
-        View.Albums -> by { it.album }
-        View.Folders -> by { it.folder }
-        View.Playlists -> {
-            val byId = found.associateBy { it.id }
-            saved.playlists.map { (name, ids) -> Group(name, ids.mapNotNull(byId::get)) }
-        }
-    }
-}
-
-/** The songs, with everything that finds them. [playlist] is the one that is open. */
+/** The songs, with everything that finds them. */
 @Composable
 fun MusicPage(
     remote: Remote,
@@ -80,32 +62,53 @@ fun MusicPage(
     onAllow: () -> Unit,
     onAdd: () -> Unit,
     adding: Boolean,
-    playlist: String?,
-    onPlaylist: (String?) -> Unit,
+    place: Place,
+    onPlace: (Place) -> Unit,
     ways: Ways
 ) {
     var search by rememberSaveable { mutableStateOf<String?>(null) }
-    var view by rememberSaveable { mutableStateOf(View.Songs) }
-    val songs = Library.songs
+    val view = place.view
+    val all = Library.songs
     val saved = Store.data
+    val songs = remember(all, saved.hidden) { visible(all, saved.hidden) }
+    val chips = rememberScrollState()
+    val onClose = { onPlace(place.copy(open = null)) }
     val play = { all: List<Song>, song: Song ->
         // A tap on the song that is playing only shows it.
         if (remote.now.id != song.id || !remote.now.playing) remote.play(all, song)
         remote.open = true
     }
-    if (playlist != null && playlist in saved.playlists) {
-        BackHandler { onPlaylist(null) }
-        PlaylistPage(playlist, remote, { onPlaylist(null) }, play, ways)
+    if (view == View.Playlists && place.open in saved.playlists) {
+        BackHandler(onBack = onClose)
+        PlaylistPage(place.open.orEmpty(), remote, onClose, play, ways)
         return
     }
-    val groups = remember(songs, view, search, saved.songs, saved.playlists) {
-        groups(songs, view, search.orEmpty(), saved)
+    // A folder that was found is opened from any of the lists.
+    val inFolder = place.open?.startsWith(FOLDER) == true
+    val opened = remember(songs, view, place.open) {
+        val within = if (inFolder) View.Folders else view
+        if (place.open == null || !within.grouped) null
+        else groups(songs, within, "", saved).find { it.key == place.open.removePrefix(FOLDER) }
+    }
+    if (opened != null) {
+        BackHandler(onBack = onClose)
+        GroupPage(opened, remote, onClose, play, ways)
+        return
+    }
+    // It was hidden or deleted. Showing it again must not open it.
+    LaunchedEffect(place.open, Library.loaded) { if (place.open != null && Library.loaded) onClose() }
+    // Hearts, parts and playlists were made by hand, so they stay when the folder is hidden.
+    val from = if (view == View.Songs || view.grouped) songs else all
+    val searching = !search.isNullOrBlank() && (view == View.Songs || view.grouped)
+    val groups = remember(from, view, search, saved.songs, saved.playlists) {
+        if (!searching) groups(from, view, search.orEmpty(), saved)
+        else groups(from, View.Folders, search.orEmpty(), saved) + groups(from, View.Songs, search.orEmpty(), saved)
     }
     LazyColumn(Modifier.fillMaxSize(), list, PaddingValues(bottom = 28.dp)) {
         item {
             PageTop("Music") { Pill(if (adding) "Adding…" else "Add songs", R.drawable.ic_plus) { if (!adding) onAdd() } }
         }
-        if (songs.isEmpty()) {
+        if (all.isEmpty()) {
             item { NoSongs(mayRead, onAllow) }
             return@LazyColumn
         }
@@ -113,16 +116,35 @@ fun MusicPage(
             if (!mayRead) AllowRow(onAllow)
             search?.let { words -> SearchField(words, { search = it }) }
             Row(
-                Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).edges(),
+                Modifier.fillMaxWidth().horizontalScroll(chips).edges(),
                 Arrangement.spacedBy(8.dp)
             ) {
-                View.entries.forEach { Chip(it.label, it == view) { view = it } }
-                if (search == null) Pill("Search", R.drawable.ic_search) { search = "" }
+                if (search == null) {
+                    IconTap(
+                        R.drawable.ic_search, "Search", Modifier.clip(CircleShape).background(Night.Card),
+                        Night.Ivory, 20.dp
+                    ) { search = "" }
+                }
+                View.entries.forEach { Chip(it.label, it == view) { onPlace(Place(it)) } }
             }
         }
-        when (view) {
-            View.Playlists -> playlists(groups.mapNotNull { it.name }) { onPlaylist(it) }
-            View.Parts -> items(savedParts(groups.flatMap { it.songs }, saved)) { (song, part) ->
+        val open = { group: Group -> onPlace(place.copy(open = if (searching) FOLDER + group.key else group.key)) }
+        when {
+            searching -> {
+                val (folders, found) = groups.partition { it.view == View.Folders }
+                if (folders.isNotEmpty()) item { Heading("Folders", 24.dp) }
+                items(folders) { GroupRow(it, ways) { open(it) } }
+                val list = found.flatMap { it.songs }
+                if (list.isNotEmpty()) item { Heading("Songs", 24.dp) }
+                items(list) { SongRow(it, remote, null, ways) { play(list, it) } }
+            }
+            view.grouped -> {
+                item { Spacer(Modifier.height(14.dp)) }
+                items(groups, key = { it.key }) { GroupRow(it, ways) { open(it) } }
+                if (view == View.Folders && saved.hidden.isNotEmpty()) item { HiddenRow(saved.hidden.size, ways) }
+            }
+            view == View.Playlists -> playlists(groups.mapNotNull { it.name }) { onPlace(place.copy(open = it)) }
+            view == View.Parts -> items(savedParts(groups.flatMap { it.songs }, saved)) { (song, part) ->
                 PartCard(song, part, Modifier.edges().padding(top = 12.dp).fillMaxWidth()) {
                     remote.playPart(song, part)
                     remote.open = true
@@ -132,24 +154,23 @@ fun MusicPage(
                 if (view == View.Songs && search.isNullOrBlank() && songs.size > 3) {
                     item { JustAdded(songs, play) }
                 }
-                for (group in groups) {
-                    if (group.name != null) item { Heading(group.name, 24.dp) }
-                    else if (group.songs.isNotEmpty()) item { PlayAll(remote, group.songs) }
-                    items(group.songs) { SongRow(it, remote, null, ways) { play(group.songs, it) } }
-                }
+                val list = groups.flatMap { it.songs }
+                if (list.isNotEmpty()) item { PlayAll(remote, list) }
+                items(list) { SongRow(it, remote, null, ways) { play(list, it) } }
             }
         }
         if (groups.all { it.songs.isEmpty() } && (view != View.Playlists || groups.isEmpty())) {
-            item { Note(nothing(view, search), Modifier.edges().padding(top = 20.dp)) }
+            item { Note(nothing(view, search, saved.hidden.isNotEmpty()), Modifier.edges().padding(top = 20.dp)) }
         }
     }
 }
 
-private fun nothing(view: View, search: String?) = when {
-    !search.isNullOrBlank() -> "No songs found."
+private fun nothing(view: View, search: String?, hidden: Boolean) = when {
+    !search.isNullOrBlank() -> if (view == View.Songs || view.grouped) "No songs or folders found." else "No songs found."
     view == View.Favourites -> "Press the heart on a song to keep it here."
     view == View.Playlists -> "To make a playlist, press the three dots on a song."
     view == View.Parts -> "Open a song and press Set A and Set B to repeat a part. Parts you save are kept here."
+    hidden -> "All your folders are hidden. You can show them again at the bottom of Folders."
     else -> "No songs found."
 }
 
@@ -168,12 +189,13 @@ private fun SearchField(words: String, onChange: (String?) -> Unit) {
     val asked = remember { FocusRequester() }
     var ready by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(Unit) {
-        if (!ready) asked.requestFocus()
+        // Coming back from a folder that was found, the keyboard would only be in the way.
+        if (!ready && words.isEmpty()) asked.requestFocus()
         ready = true
     }
     BackHandler { onChange(null) }
     Field(
-        words, onChange, "Search my music",
+        words, onChange, "Search songs and folders",
         Modifier.edges().fillMaxWidth().padding(bottom = 14.dp).focusRequester(asked),
         trailing = { IconTap(R.drawable.ic_close, "Close search", size = 18.dp) { onChange(null) } },
         onDone = { focus.clearFocus() }
@@ -279,6 +301,109 @@ private fun PlaylistPage(
         else Note("To add songs, press the three dots on a song.", Modifier.edges().padding(top = 20.dp))
     }
     items(songs) { SongRow(it, remote, name, ways) { play(songs, it) } }
+}
+
+/** Before the key of a folder that was opened from the things found. */
+private const val FOLDER = "folder:"
+
+private val View.grouped get() = this == View.Folders || this == View.Artists || this == View.Albums
+
+@Composable
+private fun GroupCover(group: Group, size: Dp) = when (group.view) {
+    View.Folders -> FolderCover(group, size)
+    View.Artists -> Cover(group.songs.first(), size, size / 2)
+    else -> Cover(group.songs.first(), size, if (size > 100.dp) 16.dp else 10.dp)
+}
+
+/** A folder, an artist or an album in the list. */
+@Composable
+private fun GroupRow(group: Group, ways: Ways, onOpen: () -> Unit) =
+    Row(Modifier.padding(start = EDGE, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        val name = group.name.orEmpty()
+        Row(
+            Modifier
+                .weight(1f)
+                .clickable(role = Role.Button, onClickLabel = "Open $name", onClick = onOpen)
+                .padding(vertical = 10.dp),
+            Arrangement.spacedBy(16.dp),
+            Alignment.CenterVertically
+        ) {
+            Box(Modifier.width(84.dp), Alignment.Center) {
+                GroupCover(group, if (group.view == View.Folders) 84.dp else 70.dp)
+            }
+            Column(Modifier.weight(1f)) {
+                Text(
+                    name,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    style = MaterialTheme.typography.titleMedium
+                )
+                // The end tells most: where the folder is.
+                Text(
+                    group.about,
+                    color = Night.Muted,
+                    maxLines = 1,
+                    overflow = TextOverflow.MiddleEllipsis,
+                    style = MaterialTheme.typography.labelSmall
+                )
+                Note(group.length, color = Night.Icon, lines = 1)
+            }
+        }
+        IconTap(R.drawable.ic_more, "More for $name", Modifier.width(40.dp)) { ways.sheet(Sheet.GroupMenu(group)) }
+    }
+
+@Composable
+private fun HiddenRow(count: Int, ways: Ways) = Row(
+    Modifier
+        .fillMaxWidth()
+        .clickable(role = Role.Button) { ways.sheet(Sheet.HiddenFolders) }
+        .edges()
+        .heightIn(min = 56.dp),
+    Arrangement.spacedBy(12.dp),
+    Alignment.CenterVertically
+) {
+    Icon(painterResource(R.drawable.ic_hidden), null, Modifier.size(20.dp), Night.Muted)
+    Text(
+        if (count == 1) "1 hidden folder" else "$count hidden folders",
+        color = Night.Muted,
+        style = MaterialTheme.typography.bodyLarge
+    )
+}
+
+/** An open folder, artist or album. */
+@Composable
+private fun GroupPage(
+    group: Group,
+    remote: Remote,
+    onClose: () -> Unit,
+    play: (List<Song>, Song) -> Unit,
+    ways: Ways
+) = LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 28.dp)) {
+    val name = group.name.orEmpty()
+    item {
+        Row(Modifier.fillMaxWidth().padding(8.dp, 14.dp, 8.dp, 0.dp), Arrangement.SpaceBetween) {
+            IconTap(R.drawable.ic_arrow_back, "Back", tint = Night.Ivory, onClick = onClose)
+            IconTap(R.drawable.ic_more, "More for $name") { ways.sheet(Sheet.GroupMenu(group)) }
+        }
+        Column(Modifier.edges().fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+            GroupCover(group, if (group.view == View.Folders) 196.dp else 170.dp)
+            Text(
+                name, Modifier.padding(top = 16.dp, bottom = 5.dp).semantics { heading() },
+                textAlign = TextAlign.Center,
+                maxLines = 3,
+                overflow = TextOverflow.Ellipsis,
+                style = MaterialTheme.typography.titleLarge
+            )
+            Text(
+                group.about,
+                color = Night.Muted, textAlign = TextAlign.Center, style = MaterialTheme.typography.bodyMedium
+            )
+            Text(group.length, color = Night.Muted, style = MaterialTheme.typography.bodyMedium)
+        }
+        PlayAll(remote, group.songs)
+    }
+    items(group.songs) { SongRow(it, remote, null, ways) { play(group.songs, it) } }
 }
 
 /** [playlist] is the one the song is shown in. */

@@ -62,9 +62,11 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChange
@@ -683,6 +685,44 @@ fun Picture(art: Art?, modifier: Modifier) = Box(modifier.background(Night.Tile)
 @Composable
 fun Cover(thing: Playable, size: Dp, corner: Dp = 10.dp) =
     Picture(artOf(thing, size), Modifier.size(size).clip(RoundedCornerShape(corner)))
+
+/** A folder [width] wide, with the picture of one of its first songs on the front. */
+@Composable
+fun FolderCover(group: Group, width: Dp) {
+    val context = LocalContext.current.applicationContext
+    val art = art("folder:${group.key}", width, CoverShape.Wide) { pixels ->
+        group.songs.take(3).firstNotNullOfOrNull { Library.cover(context, it, pixels) }
+    }
+    val color = (art?.tint ?: Covers.tint("folder:${group.key}")).light
+    Box(Modifier.size(width, width / 1.2f)) {
+        Canvas(Modifier.matchParentSize()) {
+            scale(size.width / 240, Offset.Zero) {
+                val tab = Path().apply {
+                    moveTo(0f, 26f)
+                    quadraticTo(0f, 8f, 18f, 8f)
+                    lineTo(78f, 8f)
+                    quadraticTo(86f, 8f, 91f, 13.5f)
+                    lineTo(104f, 27f)
+                    lineTo(222f, 27f)
+                    quadraticTo(240f, 27f, 240f, 45f)
+                    lineTo(240f, 160f)
+                    lineTo(0f, 160f)
+                    close()
+                }
+                drawPath(tab, color)
+                drawRect(Night.Ivory, Offset(12f, 32f), Size(216f, 58f), 0.9f)
+            }
+        }
+        Picture(
+            art,
+            Modifier
+                .align(Alignment.BottomCenter)
+                .fillMaxWidth()
+                .fillMaxHeight(0.76f)
+                .clip(RoundedCornerShape(width * 0.075f))
+        )
+    }
+}
 
 /** The front of a book. A drawn one gets the title and the author on it. */
 @Composable

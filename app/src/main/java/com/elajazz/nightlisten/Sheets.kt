@@ -81,6 +81,10 @@ sealed interface Sheet {
     /** [playlist] is the one the song was shown in. */
     data class SongMenu(val song: Song, val playlist: String?) : Sheet
     data class AddToPlaylist(val song: Song) : Sheet
+
+    /** For a folder, an artist or an album. */
+    data class GroupMenu(val group: Group) : Sheet
+    data object HiddenFolders : Sheet
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -169,6 +173,8 @@ fun SheetHost(
                 Sheet.SongQueue -> QueueSheet(remote, close)
                 is Sheet.SongMenu -> SongMenuSheet(sheet, remote, open, removeSong)
                 is Sheet.AddToPlaylist -> PlaylistSheet(sheet.song, remote, close)
+                is Sheet.GroupMenu -> GroupMenuSheet(sheet.group, remote, close)
+                Sheet.HiddenFolders -> HiddenSheet(close)
             }
         }
     }
@@ -475,6 +481,46 @@ private fun SongMenuSheet(
         }
     }
     if (song.added) Option("Delete from NightListen") { removeSong(song); close() }
+}
+
+@Composable
+private fun GroupMenuSheet(group: Group, remote: Remote, close: () -> Unit) {
+    Title(group.name.orEmpty(), close)
+    fun play(songs: List<Song>) {
+        remote.playAll(songs)
+        remote.open = true
+        close()
+    }
+    Option("Play all") { play(group.songs) }
+    Option("Shuffle") { play(group.songs.shuffled()) }
+    if (group.view == View.Folders) {
+        Option("Hide this folder") {
+            Store.edit { it.copy(hidden = it.hidden - group.key + group.key) }
+            remote.say("Hidden: ${group.name}. The files stay on your phone.") {
+                Store.edit { it.copy(hidden = it.hidden - group.key) }
+            }
+            close()
+        }
+    }
+}
+
+@Composable
+private fun ColumnScope.HiddenSheet(close: () -> Unit) {
+    val hidden = Store.data.hidden
+    LaunchedEffect(hidden.isEmpty()) { if (hidden.isEmpty()) close() }
+    Title("Hidden folders", close)
+    Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
+        hidden.forEach { place ->
+            Row(Modifier.fillMaxWidth().heightIn(min = 64.dp), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f).padding(end = 12.dp)) {
+                    Name(folderName(place))
+                    Note(folderAbout(place), lines = 2)
+                }
+                QuietButton("Show again") { Store.edit { it.copy(hidden = it.hidden - place) } }
+            }
+            HorizontalDivider(color = Color.White.copy(alpha = 0.08f))
+        }
+    }
 }
 
 @Composable

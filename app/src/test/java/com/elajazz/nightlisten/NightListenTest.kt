@@ -69,7 +69,8 @@ class NightListenTest {
             bookTipShown = true,
             voice = "engine|en-us-x",
             videoQueue = VideoQueue("Worship", "list", listOf(Hit(watch, "One", "Choir", 7), Hit("u2", "Two", "", 0))),
-            lists = listOf(VideoList("list", "Worship", "Choir", 24, "picture"))
+            lists = listOf(VideoList("list", "Worship", "Choir", 24, "picture")),
+            hidden = listOf("/storage/emulated/0/Recordings", ADDED_SONGS)
         )
         assertEquals(saved, Store.read(Store.write(saved)))
         assertEquals(Saved(), Store.read(Store.write(Saved())))
@@ -147,7 +148,7 @@ class NightListenTest {
     @Test
     fun groupsTheSongs() {
         fun song(id: String, artist: String) =
-            Song(id, "", "Title $id", artist, "Album", "Folder", 1000)
+            Song(id, "", "Title $id", artist, "Album", 1000)
         val songs = listOf(song("1", "b"), song("2", "A"), song("3", "b"))
         val saved = Saved(
             songs = mapOf("3" to SongNotes(favourite = true)),
@@ -160,5 +161,71 @@ class NightListenTest {
         assertEquals(listOf(null to listOf("3")), names(View.Favourites))
         assertEquals(listOf("A" to listOf("2"), "b" to listOf("1", "3")), names(View.Artists))
         assertEquals(listOf("Mine" to listOf("3", "1")), names(View.Playlists))
+    }
+
+    private fun file(path: String, title: String, artist: String = "a", album: String = "x") =
+        Song(path, "", title, artist, album, 60_000)
+
+    private val phone = "/storage/emulated/0"
+    private val library = listOf(
+        file("$phone/Music/Worship/1.mp3", "Hold On", "Selam", "Morning"),
+        file("/storage/1A2B-3C4D/Music/Worship/1.mp3", "Come Near", "SELAM", "Still"),
+        file("$phone/Download/Sunday/a.mp3", "Part 10"),
+        file("$phone/Download/Sunday/b.mp3", "Part 2"),
+        file("$phone/top.mp3", "Top"),
+        Song("/data/app/songs/z.mp3", "", "Rain", "b", "x", 60_000, added = true)
+    ).sortedWith(compareBy(NameOrder) { it.title })
+
+    @Test
+    fun keepsFoldersWithTheSameNameApart() {
+        val all = groups(library, View.Folders, "", Saved())
+        assertEquals(
+            listOf(
+                "Added songs" to "Copied into NightListen", "Phone" to "Not in a folder",
+                "Sunday" to "Phone, Download", "Worship" to "Phone, Music", "Worship" to "SD card, Music"
+            ),
+            all.map { it.name to it.about }
+        )
+        assertEquals(all.size, all.map { it.key }.toSet().size)
+        assertEquals(listOf("Part 2", "Part 10"), all[2].songs.map { it.title })
+        assertEquals("2 songs, 2 min", all[2].length)
+    }
+
+    @Test
+    fun findsFolders() {
+        fun found(words: String) = groups(library, View.Folders, words, Saved()).map { it.name }
+        assertEquals(listOf("Worship", "Worship"), found(" worSHIP"))
+        assertEquals(listOf("Sunday"), found("download"))
+        assertEquals(emptyList<String>(), found("nothing"))
+    }
+
+    @Test
+    fun putsArtistsTogetherWhateverTheCapitals() {
+        val selam = groups(library, View.Artists, "", Saved()).single { it.key == "selam" }
+        assertEquals(2, selam.songs.size)
+        assertEquals("2 albums", selam.about)
+        assertEquals("Several artists", groups(library, View.Albums, "", Saved()).single { it.name == "x" }.about)
+    }
+
+    @Test
+    fun leavesOutHiddenFolders() {
+        val left = visible(library, listOf("$phone/Music/Worship", ADDED_SONGS)).map { it.title }
+        assertEquals(listOf("Come Near", "Part 2", "Part 10", "Top"), left)
+    }
+
+    @Test
+    fun ordersNamesAsPeopleCount() {
+        val right = listOf("1 a", "2", "02 b", "10", "part 1", "Part 2", "part 2b", "Part 10", "ጸሎት 2", "ጸሎት 10")
+        assertEquals(right, right.reversed().sortedWith(NameOrder))
+        assertEquals("1 min", lengthText(5_000))
+        assertEquals("1 h", lengthText(3_600_000))
+        assertEquals("7 h 30 min", lengthText(27_000_000))
+    }
+
+    @Test
+    fun readsWhatOlderVersionsSaved() {
+        val old = org.json.JSONObject(Store.write(Saved(playlists = mapOf("Sunday" to listOf("x")))))
+        old.remove("hidden")
+        assertEquals(mapOf("Sunday" to listOf("x")), Store.read(old.toString()).playlists)
     }
 }
