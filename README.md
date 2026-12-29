@@ -34,7 +34,9 @@ When YouTube changes and videos stop playing, first update `NewPipeExtractor` in
 
 ## Build
 
-`./gradlew assembleDebug` with JDK 21, the Android SDK, its NDK 28.2.13676358 and CMake 3.31.6.
+`./gradlew assembleDebug` with JDK 21, the Android SDK, its NDK 28.2.13676358 and CMake 3.31.6. This makes
+an app for 64-bit phones. Add `-Pabi=armeabi-v7a` for old 32-bit ones or `-Pabi=x86_64` for emulators.
+Unused code of the libraries is left out; `app/keep.pro` says what must stay.
 
 ## Licence and credits
 

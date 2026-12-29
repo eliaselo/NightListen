@@ -14,15 +14,19 @@ android {
         applicationId = "com.elajazz.nightlisten"
         minSdk = 26
         targetSdk = 36
-        versionCode = 11
-        versionName = "0.9.0"
-        ndk { abiFilters += setOf("arm64-v8a", "armeabi-v7a", "x86_64") }
+        versionCode = 12
+        versionName = "0.9.1"
+        // One kind of phone at a time: -Pabi=armeabi-v7a for old 32-bit ones, x86_64 for emulators.
+        ndk { abiFilters += setOf(providers.gradleProperty("abi").getOrElse("arm64-v8a")) }
     }
     buildTypes {
         debug {
             applicationIdSuffix = ".debug"
             // This is the APK people try. Debuggable apps are slow on simple phones.
             isDebuggable = false
+            // Chat apps refuse big files, so unused code of the libraries is left out.
+            isMinifyEnabled = true
+            proguardFiles("keep.pro")
         }
     }
     buildFeatures { compose = true }
@@ -42,9 +46,7 @@ android {
     packaging {
         // Keeps the download of the app small: the engine of the natural voices is big.
         jniLibs.useLegacyPackaging = true
-        // Only emulators have this kind of processor. They read with the phone's own voice.
-        jniLibs.excludes += "lib/x86_64/libsherpa-onnx-jni.so"
-        resources.excludes += setOf("META-INF/{AL2.0,LGPL2.1}", "META-INF/DEPENDENCIES")
+        resources.excludes += setOf("META-INF/{AL2.0,LGPL2.1}", "META-INF/DEPENDENCIES", "org/bouncycastle/pqc/**")
     }
 }
 
