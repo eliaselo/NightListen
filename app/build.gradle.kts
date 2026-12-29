@@ -14,8 +14,8 @@ android {
         applicationId = "com.elajazz.nightlisten"
         minSdk = 26
         targetSdk = 36
-        versionCode = 10
-        versionName = "0.8.0"
+        versionCode = 11
+        versionName = "0.9.0"
         ndk { abiFilters += setOf("arm64-v8a", "armeabi-v7a", "x86_64") }
     }
     buildTypes {
@@ -40,6 +40,10 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
     packaging {
+        // Keeps the download of the app small: the engine of the natural voices is big.
+        jniLibs.useLegacyPackaging = true
+        // Only emulators have this kind of processor. They read with the phone's own voice.
+        jniLibs.excludes += "lib/x86_64/libsherpa-onnx-jni.so"
         resources.excludes += setOf("META-INF/{AL2.0,LGPL2.1}", "META-INF/DEPENDENCIES")
     }
 }
@@ -62,6 +66,10 @@ dependencies {
     // Reading the words of books
     implementation("com.tom-roush:pdfbox-android:2.0.27.0")
     implementation("org.jsoup:jsoup:1.22.2")
+
+    // The natural voices: the engine, and unpacking their download
+    implementation("com.github.k2-fsa:sherpa-onnx-static-link-onnxruntime:2.0.4@aar")
+    implementation("org.apache.commons:commons-compress:1.21") // Newer ones bring three more libraries
 
     // Screen
     implementation("androidx.activity:activity-compose:1.13.0")

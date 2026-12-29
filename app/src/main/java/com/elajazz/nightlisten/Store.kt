@@ -93,7 +93,7 @@ data class Saved(
     val books: List<Book> = emptyList(),
     /** The last things searched for on YouTube, newest first. */
     val searches: List<String> = emptyList(),
-    /** The [Narrator] for all books. Empty for the phone's own choice. */
+    /** The [Narrator] or [NaturalVoice] for all books. Empty for the phone's own choice. */
     val voice: String = "",
     val videoQueue: VideoQueue = VideoQueue(),
     val lists: List<VideoList> = emptyList(),

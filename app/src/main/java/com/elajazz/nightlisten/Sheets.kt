@@ -30,6 +30,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Slider
@@ -42,11 +43,15 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -63,6 +68,9 @@ import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.channelFlow
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runInterruptible
 
 /** The panels that slide up from the bottom. */
@@ -339,11 +347,13 @@ private fun ChaptersSheet(book: Book, remote: Remote, close: () -> Unit) {
     }
 }
 
-/** Every English voice on the phone. A tap chooses it and lets it speak. */
+/** The natural voices and every English voice on the phone. A tap chooses it and lets it speak. */
 @Composable
 private fun ColumnScope.VoicesSheet(remote: Remote, close: () -> Unit, onAddVoice: () -> Unit) {
+    val context = LocalContext.current
     var voices by remember { mutableStateOf(emptyList<Narrator>()) }
     var looking by remember { mutableStateOf(true) }
+    val natural by NaturalVoices.state.collectAsState()
     val sample = remember { MediaPlayer() }
     DisposableEffect(sample) { onDispose { sample.release() } }
     LaunchedEffect(Unit) {
@@ -352,14 +362,20 @@ private fun ColumnScope.VoicesSheet(remote: Remote, close: () -> Unit, onAddVoic
         }.catch { Log.w("NightListen", "Could not list the voices", it) }.collect { voices = voices + it }
         looking = false
     }
-    fun choose(voice: Narrator) {
-        remote.setVoice(voice.id)
+    LaunchedEffect(Unit) {
+        // A book that is being read changes to the chosen voice when that arrives.
+        NaturalVoices.state.drop(1).filter { it == NaturalState.Ready }.collect {
+            if (NaturalVoices.find(Store.data.voice) != null) remote.readAgain()
+        }
+    }
+    fun choose(id: String, ready: Boolean = true, open: MediaPlayer.() -> Unit) {
+        remote.setVoice(id)
         // A book that is being read goes on in the new voice, and that is the best sample.
-        if (remote.bookIsIn && remote.now.playing) return
+        if (ready && remote.bookIsIn && remote.now.playing) return
         remote.player?.pause()
         runCatching {
             sample.reset()
-            sample.setDataSource(voice.sample.path)
+            sample.open()
             sample.prepare()
             sample.start()
         }
@@ -368,10 +384,25 @@ private fun ColumnScope.VoicesSheet(remote: Remote, close: () -> Unit, onAddVoic
     Title("Voice", close)
     Note("Tap a voice to hear it. It then reads all your English books.", Modifier.padding(bottom = 8.dp))
     Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
+        Part("Natural voices")
+        NaturalDownload(natural, NaturalVoices.find(now))
+        NaturalVoices.all.forEach { voice ->
+            Option("${voice.name}, ${if (voice.woman) "woman" else "man"}, ${voice.about}", voice.id == now) {
+                choose(voice.id, natural == NaturalState.Ready) {
+                    context.resources.openRawResourceFd(voice.sample).use {
+                        setDataSource(it.fileDescriptor, it.startOffset, it.length)
+                    }
+                }
+            }
+        }
+        AboutNatural(natural, remote)
+        Part("Voices of your phone")
         Option("The phone's own choice", now.isEmpty()) { remote.setVoice("") }
         listOf(true to "Woman", false to "Man").forEach { (woman, name) ->
             voices.filter { it.woman == woman }.forEachIndexed { i, voice ->
-                Option("$name ${i + 1}, ${voice.accent}", voice.id == now) { choose(voice) }
+                Option("$name ${i + 1}, ${voice.accent}", voice.id == now) {
+                    choose(voice.id) { setDataSource(voice.sample.path) }
+                }
             }
         }
         when {
@@ -384,6 +415,91 @@ private fun ColumnScope.VoicesSheet(remote: Remote, close: () -> Unit, onAddVoic
             "Opens the voices of your phone. Download an English one there, then come back here.",
             Modifier.padding(top = 6.dp)
         )
+    }
+}
+
+@Composable
+private fun Part(text: String) = Text(
+    text, Modifier.padding(top = 14.dp, bottom = 4.dp).semantics { heading() },
+    color = Night.Gold,
+    fontWeight = FontWeight.Bold,
+    style = MaterialTheme.typography.bodyLarge
+)
+
+/** Gets the voices, once. */
+@Composable
+private fun NaturalDownload(state: NaturalState, chosen: NaturalVoice?) {
+    val space = Modifier.padding(vertical = 6.dp)
+    when (state) {
+        is NaturalState.Away -> {
+            Note(
+                if (chosen == null) "They sound more like a person. Tap a name to hear it, then download all ten once. " +
+                    "After that they work without internet."
+                else "${chosen.name} will read when the download is done. Until then your phone's voice reads.",
+                space
+            )
+            if (state.problem.isNotEmpty()) Note(state.problem, space, Night.Error)
+            val left = (NaturalVoices.DOWNLOAD_MB * (1 - state.part)).roundToInt()
+            QuietButton(
+                if (state.part > 0) "Go on with the download ($left MB left)" else "Download all ten ($left MB)",
+                onClick = NaturalVoices::fetch
+            )
+            Note("Made by a computer. By downloading you agree to the licence below the list.", space)
+        }
+        is NaturalState.Loading -> {
+            // The phone may stop the download when its screen goes dark.
+            val view = LocalView.current
+            DisposableEffect(view) {
+                view.keepScreenOn = true
+                onDispose { view.keepScreenOn = false }
+            }
+            val percent = (state.part * 100).toInt()
+            Note("Downloading, $percent% of ${NaturalVoices.DOWNLOAD_MB} MB. Keep NightListen open.", space, Night.Ivory)
+            LinearProgressIndicator(
+                { state.part }, Modifier.fillMaxWidth().padding(bottom = 10.dp),
+                color = Night.Gold, trackColor = Night.Tile
+            )
+            QuietButton("Pause the download", onClick = NaturalVoices::pause)
+        }
+        NaturalState.Unpacking -> {
+            Note("Unpacking the voices. This can take a minute or two.", space, Night.Ivory)
+            LinearProgressIndicator(
+                Modifier.fillMaxWidth().padding(bottom = 10.dp), color = Night.Gold, trackColor = Night.Tile
+            )
+        }
+        NaturalState.Ready -> {
+            val slow by NaturalVoices.slow.collectAsState()
+            if (slow) {
+                Note(
+                    "Your phone needs a long time for these voices, so the reading may pause. " +
+                        "The voices of your phone below are quicker.",
+                    space, Night.Ivory
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun AboutNatural(state: NaturalState, remote: Remote) {
+    val scope = rememberCoroutineScope()
+    val links = LocalUriHandler.current
+    Note(
+        "These voices are made by a computer, not recorded people. They are Supertonic 3 by Supertone, under the " +
+            "OpenRAIL-M licence. It does not allow using them to deceive, harass or harm people, or to break the law.",
+        Modifier.padding(vertical = 8.dp), lines = 8
+    )
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        QuietButton("Read the licence") {
+            runCatching { links.openUri(NaturalVoices.LICENCE) }
+                .onFailure { remote.say("No browser was found to open the licence.") }
+        }
+        if (state == NaturalState.Ready) {
+            QuietButton("Remove them (${NaturalVoices.FOLDER_MB} MB)") {
+                if (NaturalVoices.find(Store.data.voice) != null) remote.setVoice("")
+                scope.launch(Dispatchers.IO) { NaturalVoices.remove() }
+            }
+        }
     }
 }
 

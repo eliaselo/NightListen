@@ -141,9 +141,10 @@ fun NoVoiceNote(onAddVoice: () -> Unit) = Column(
 ) {
     Note(
         "This phone has no English voice yet. Google's free app “Speech Recognition & Synthesis” " +
-            "has one. Install or open it, choose English, then come back here.",
+            "has one. Install or open it, choose English, then come back here. Or press Voice below " +
+            "and download the natural voices.",
         color = Night.Ivory,
-        lines = 6
+        lines = 8
     )
     QuietButton("Get the English voice", onClick = onAddVoice)
 }

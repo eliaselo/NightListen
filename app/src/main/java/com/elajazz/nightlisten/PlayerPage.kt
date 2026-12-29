@@ -493,7 +493,7 @@ private fun BookPlayer(book: Book, remote: Remote, high: Dp, onAddVoice: () -> U
             )
         }
     }) {
-        if (text != null) Spoken(text, piece, playing, here && remote.now.error, onAddVoice)
+        if (text != null) Spoken(text, piece, playing, here && remote.now.buffering, here && remote.now.error, onAddVoice)
         Titles(book, book.author)
         if (text != null) {
             SeekBar(
@@ -526,7 +526,9 @@ private fun BookPlayer(book: Book, remote: Remote, high: Dp, onAddVoice: () -> U
 
 /** The sentence that is being read, or why nothing can be read. */
 @Composable
-private fun Spoken(text: BookText, piece: Int, playing: Boolean, error: Boolean, onAddVoice: () -> Unit) {
+private fun Spoken(
+    text: BookText, piece: Int, playing: Boolean, waiting: Boolean, error: Boolean, onAddVoice: () -> Unit
+) {
     val missing by Speaker.missing.collectAsState()
     when {
         text.speech == Speech.Amharic && !Speaker.AMHARIC_VOICE -> Note(
@@ -544,6 +546,8 @@ private fun Spoken(text: BookText, piece: Int, playing: Boolean, error: Boolean,
                 overflow = TextOverflow.Ellipsis,
                 style = MaterialTheme.typography.bodyLarge.copy(fontSize = 18.sp, lineHeight = 24.sp)
             )
+            // Always there, so that the keys below do not jump.
+            Note(if (playing && waiting) "Getting the voice ready…" else "", Modifier.padding(top = 4.dp), lines = 1)
         }
     }
 }

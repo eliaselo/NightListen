@@ -272,6 +272,11 @@ class Remote {
     fun setVoice(id: String) {
         if (Store.data.voice == id) return
         Store.edit { it.copy(voice = id) }
+        readAgain()
+    }
+
+    /** Starts the piece again, in the voice that is chosen now. */
+    fun readAgain() {
         book?.let { if (isIn(it)) move(it, piece(it)) }
     }
 

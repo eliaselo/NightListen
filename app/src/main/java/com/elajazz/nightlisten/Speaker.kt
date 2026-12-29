@@ -22,8 +22,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 class NoVoice(val speech: Speech) : IOException("No voice for ${speech.name}")
 
 /**
- * The phone's own English voice and the app's Amharic one, written to small sound files. The player plays those like songs, so the
- * lock screen, speed, sleep timer and headphone buttons work for books too.
+ * The phone's own English voice, the [NaturalVoices] and the app's Amharic one, written to small sound
+ * files. The player plays those like songs, so the lock screen, speed, sleep timer and headphone buttons work for books too.
  */
 object Speaker {
     /** Paused for now. The voice works, but is still robotic. True turns it on. */
@@ -55,7 +55,8 @@ object Speaker {
     fun sound(uri: Uri): Uri {
         val book = uri.host.orEmpty()
         val number = uri.lastPathSegment.orEmpty().toInt()
-        val choice = Store.data.voice
+        // Until a natural voice has arrived, the phone's own reads.
+        val choice = Store.data.voice.takeIf { NaturalVoices.find(it) == null || NaturalVoices.ready(it) != null }.orEmpty()
         val file = File(folder, "$book-$number-${Integer.toHexString(choice.hashCode())}.wav")
         if (!file.exists()) speak(BookShelf.text(book).pieces[number], file)
         file.setLastModified(System.currentTimeMillis())
@@ -68,6 +69,14 @@ object Speaker {
         if (BookText.speechOf(text) == Speech.Amharic) {
             if (!AMHARIC_VOICE) throw NoVoice(Speech.Amharic)
             AmharicVoice.write(context, text, partial)
+            if (!partial.renameTo(file)) throw IOException("Could not keep the sound")
+            return
+        }
+        val natural = NaturalVoices.ready(Store.data.voice)
+        if (natural == null) {
+            NaturalVoices.letGo()
+        } else if (NaturalVoices.write(natural, text, partial)) {
+            missing.value = false
             if (!partial.renameTo(file)) throw IOException("Could not keep the sound")
             return
         }
@@ -118,7 +127,7 @@ object Speaker {
     /** Looks again, for example after the person has added a voice. */
     @Synchronized
     fun check() {
-        english()
+        if (NaturalVoices.ready(Store.data.voice) != null) missing.value = false else english()
     }
 
     /**
@@ -162,6 +171,7 @@ object Speaker {
 
     /** The voice the person chose, if the phone still has it. */
     private fun chosenVoice(): TextToSpeech? {
+        if (NaturalVoices.find(chosen) != null) return null
         val name = Narrator.voiceOf(chosen).ifEmpty { return null }
         val engine = connect(Narrator.engineOf(chosen)) ?: return null
         val wanted = runCatching { engine.voices }.getOrNull()?.find { it.name == name }

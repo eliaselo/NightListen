@@ -10,6 +10,7 @@ class NightListenApp : Application() {
         super.onCreate()
         Store.load(this)
         BookShelf.start(this)
+        NaturalVoices.start(this)
         Speaker.start(this)
         Thumbnails.start(this)
         Playback.equalizer.value = Store.data.equalizer
